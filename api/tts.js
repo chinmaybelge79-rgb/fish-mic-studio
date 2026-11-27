@@ -57,9 +57,10 @@ export default async function handler(req, res) {
       fishPayload.sample_rate = Number(rawPayload.sample_rate);
     }
 
-    const modelHeader = req.headers['model'] || 's2.1-pro';
+    // Default to 's2.1-pro-free' so users can synthesize voice for free without paid developer billing credits
+    let modelHeader = req.headers['model'] || 's2.1-pro-free';
 
-    const fishResponse = await fetch('https://api.fish.audio/v1/tts', {
+    let fishResponse = await fetch('https://api.fish.audio/v1/tts', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -68,6 +69,20 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify(fishPayload)
     });
+
+    // Auto-fallback: If 402 (Insufficient API developer credit) on a paid model, automatically fallback to s2.1-pro-free
+    if (fishResponse.status === 402 && modelHeader !== 's2.1-pro-free') {
+      console.log(`Model ${modelHeader} returned 402; auto-falling back to s2.1-pro-free`);
+      fishResponse = await fetch('https://api.fish.audio/v1/tts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': cleanKey,
+          'model': 's2.1-pro-free'
+        },
+        body: JSON.stringify(fishPayload)
+      });
+    }
 
     if (!fishResponse.ok) {
       const errorText = await fishResponse.text();

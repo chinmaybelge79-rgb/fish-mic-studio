@@ -520,6 +520,17 @@
           <p class="text-[11px] text-lightMuted dark:text-darkMuted mt-1">Cloud runs on Fish Audio's NVIDIA H100 clusters with blazing speed and 0 MB Mac RAM usage.</p>
         </div>
 
+        <!-- Fish Audio Cloud Model Tier Switcher -->
+        <div id="cloud-model-container">
+          <label class="block font-medium text-lightMuted dark:text-darkMuted mb-1.5 uppercase tracking-wider">Cloud Model Tier</label>
+          <select id="cloud-model-select" class="w-full bg-lightBg dark:bg-darkBg border border-lightBorder dark:border-darkBorder rounded-xl px-3 py-2 text-lightText dark:text-darkText text-xs focus:outline-none">
+            <option value="s2.1-pro-free">s2.1-pro-free (Free Instant Cloud — Generates without separate API billing)</option>
+            <option value="s2.1-pro">s2.1-pro (Paid Developer API Tier — Requires separate billing credit)</option>
+            <option value="s3-pro">s3-pro (Next-Gen Dual-AR Studio Model)</option>
+          </select>
+          <p class="text-[11px] text-lightMuted dark:text-darkMuted mt-1">Use <strong>s2.1-pro-free</strong> for free high-fidelity speech synthesis without purchasing separate developer API billing credits.</p>
+        </div>
+
         <!-- Fish Audio API Key -->
         <div>
           <div class="flex items-center justify-between mb-1.5">
@@ -690,6 +701,7 @@
     const state = {
       theme: localStorage.getItem('fm_theme') || 'light', // Default to Light Mode
       engine: localStorage.getItem('fm_engine') || 'cloud', // 'cloud' (Fish Audio Cloud) or 'local'
+      cloudModel: localStorage.getItem('fm_cloud_model') || 's2.1-pro-free', // 's2.1-pro-free' by default
       fishApiKey: (localStorage.getItem('fm_fish_key') || '').trim().replace(/^["']|["']$/g, ''),
       voiceReferenceId: localStorage.getItem('fm_voice_ref_id') || '',
       currentSessionId: localStorage.getItem('fm_active_session_id') || null,
@@ -756,6 +768,7 @@
     document.addEventListener('DOMContentLoaded', async () => {
       applyTheme(state.theme);
       if (document.getElementById('engine-select')) document.getElementById('engine-select').value = state.engine;
+      if (document.getElementById('cloud-model-select')) document.getElementById('cloud-model-select').value = state.cloudModel;
       if (document.getElementById('fish-key-input')) document.getElementById('fish-key-input').value = state.fishApiKey;
       if (document.getElementById('voice-ref-id-input')) document.getElementById('voice-ref-id-input').value = state.voiceReferenceId;
       if (document.getElementById('gemini-key-input')) document.getElementById('gemini-key-input').value = state.geminiApiKey;
@@ -1327,7 +1340,10 @@
       const cleanText = sanitizeScriptForSpeech(text);
 
       const endpoint = state.engine === 'local' ? 'http://127.0.0.1:8080/v1/tts' : '/v1/tts';
-      const headers = { 'Content-Type': 'application/json' };
+      const headers = { 
+        'Content-Type': 'application/json',
+        'model': state.cloudModel || 's2.1-pro-free'
+      };
       if (state.engine === 'cloud' && cleanKey) {
         headers['Authorization'] = cleanKey.startsWith('Bearer ') ? cleanKey : `Bearer ${cleanKey}`;
       }
@@ -1415,7 +1431,10 @@
       const t0 = performance.now();
 
       const endpoint = state.engine === 'local' ? 'http://127.0.0.1:8080/v1/tts' : '/v1/tts';
-      const headers = { 'Content-Type': 'application/json' };
+      const headers = { 
+        'Content-Type': 'application/json',
+        'model': state.cloudModel || 's2.1-pro-free'
+      };
       if (state.engine === 'cloud' && cleanKey) {
         headers['Authorization'] = cleanKey.startsWith('Bearer ') ? cleanKey : `Bearer ${cleanKey}`;
       }
@@ -1996,6 +2015,10 @@
     }
     function saveSettings() {
       state.engine = document.getElementById('engine-select').value;
+      if (document.getElementById('cloud-model-select')) {
+        state.cloudModel = document.getElementById('cloud-model-select').value;
+        localStorage.setItem('fm_cloud_model', state.cloudModel);
+      }
       state.fishApiKey = document.getElementById('fish-key-input').value.trim().replace(/^["']|["']$/g, '').trim();
       state.geminiApiKey = document.getElementById('gemini-key-input').value.trim();
       state.chunkSize = parseInt(document.getElementById('chunk-size-input').value) || 240;
