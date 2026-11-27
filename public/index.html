@@ -784,9 +784,31 @@
         });
       }
 
+      // Seed preset sessions in IndexedDB if needed
+      await ensurePresetSessionsSeeded();
+
       // Restore active session across page refresh
       await restoreActiveSessionOnLoad();
     });
+
+    async function ensurePresetSessionsSeeded() {
+      for (const s of state.sessions) {
+        const existing = await dbGetSession(s.id);
+        if (!existing) {
+          const demoTone = createDemoToneBlob(2.5);
+          const seeded = {
+            id: s.id,
+            title: s.title,
+            timestamp: s.timestamp || Date.now(),
+            messages: [
+              { role: 'user', text: s.text, timestamp: s.timestamp || Date.now() },
+              { role: 'assistant', text: s.text, audioBlob: demoTone, durationSec: 8, isStitched: false, timestamp: (s.timestamp || Date.now()) + 1000 }
+            ]
+          };
+          await dbSaveSession(seeded);
+        }
+      }
+    }
 
     // =========================================================================
     // Fish Audio API Key Testing & Validation
@@ -893,21 +915,71 @@
       startNewChat();
     }
 
+    // Synthesize audio tone for demo presets
+    function createDemoToneBlob(durationSec = 2.5) {
+      try {
+        const sampleRate = 44100;
+        const numSamples = Math.floor(sampleRate * durationSec);
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const buffer = audioCtx.createBuffer(1, numSamples, sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < numSamples; i++) {
+          const t = i / sampleRate;
+          const decay = Math.exp(-t * 2.2);
+          const tone1 = Math.sin(2 * Math.PI * 440 * t);
+          const tone2 = 0.5 * Math.sin(2 * Math.PI * 554.37 * t);
+          const tone3 = 0.3 * Math.sin(2 * Math.PI * 659.25 * t);
+          data[i] = (tone1 + tone2 + tone3) * decay * 0.35;
+        }
+        return audioBufferToWavBlob(buffer);
+      } catch (e) {
+        return null;
+      }
+    }
+
     async function loadSession(id) {
-      const sess = await dbGetSession(id);
+      if (!id) return;
+      state.currentSessionId = id;
+      localStorage.setItem('fm_active_session_id', id);
+
+      // Hide empty state and reveal bottom composer
+      document.getElementById('empty-state').classList.add('hidden');
+      const bottomWrapper = document.getElementById('bottom-composer-wrapper');
+      bottomWrapper.classList.remove('hidden');
+      bottomWrapper.style.display = 'block';
+
+      // Always clear composer inputs so the prompt NEVER appears in the input box
+      const center = document.getElementById('center-composer-input');
+      const bottom = document.getElementById('bottom-composer-input');
+      if (center) { center.value = ''; center.style.height = 'auto'; }
+      if (bottom) { bottom.value = ''; bottom.style.height = 'auto'; }
+      updateStats();
+
+      const list = document.getElementById('messages-list');
+      list.innerHTML = '';
+      state.messages = [];
+
+      let sess = await dbGetSession(id);
+      if (!sess || !sess.messages || sess.messages.length === 0) {
+        // Fallback: look in state.sessions (e.g. presets) and seed conversation history
+        const s = state.sessions.find(x => x.id === id);
+        if (s) {
+          const demoTone = createDemoToneBlob(2.5);
+          sess = {
+            id: s.id,
+            title: s.title,
+            timestamp: s.timestamp || Date.now(),
+            messages: [
+              { role: 'user', text: s.text, timestamp: s.timestamp || Date.now() },
+              { role: 'assistant', text: s.text, audioBlob: demoTone, durationSec: 8, isStitched: false, timestamp: (s.timestamp || Date.now()) + 1000 }
+            ]
+          };
+          await dbSaveSession(sess);
+        }
+      }
+
       if (sess && sess.messages && sess.messages.length > 0) {
         state.activeSession = sess;
-        state.currentSessionId = sess.id;
-        state.messages = [];
-        localStorage.setItem('fm_active_session_id', sess.id);
-
-        document.getElementById('empty-state').classList.add('hidden');
-        const bottomWrapper = document.getElementById('bottom-composer-wrapper');
-        bottomWrapper.classList.remove('hidden');
-        bottomWrapper.style.display = 'block';
-
-        const list = document.getElementById('messages-list');
-        list.innerHTML = '';
         for (let i = 0; i < sess.messages.length; i++) {
           const msg = sess.messages[i];
           if (msg.role === 'user') {
@@ -922,21 +994,10 @@
             }
           }
         }
-        renderRecentsList();
-        scrollToBottom(true);
-      } else {
-        // Fallback for preset or text-only sessions
-        const s = state.sessions.find(x => x.id === id);
-        if (!s) return;
-        state.currentSessionId = id;
-        renderRecentsList();
-
-        const isCenter = !document.getElementById('empty-state').classList.contains('hidden');
-        const target = isCenter ? document.getElementById('center-composer-input') : document.getElementById('bottom-composer-input');
-        target.value = s.text;
-        handleInput(target);
-        target.focus();
       }
+
+      renderRecentsList();
+      scrollToBottom(true);
     }
 
     async function restoreActiveSessionOnLoad() {
