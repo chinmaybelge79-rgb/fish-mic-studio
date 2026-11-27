@@ -1611,8 +1611,14 @@
       }
       setGenerationIndicator(false);
 
-      const wrap = document.getElementById(id);
-      if (!wrap) return;
+      let wrap = document.getElementById(id);
+      if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.id = id;
+        wrap.className = 'flex space-x-3 text-lightText dark:text-darkText';
+        const list = document.getElementById('messages-list');
+        if (list) list.appendChild(wrap);
+      }
 
       wrap.innerHTML = `
         <div class="w-8 h-8 rounded-xl bg-lightText dark:bg-darkText text-lightBg dark:text-darkBg flex items-center justify-center shrink-0 text-xs font-bold shadow-sm">
@@ -1693,8 +1699,14 @@
       }
       setGenerationIndicator(false);
 
-      const wrap = document.getElementById(id);
-      if (!wrap) return;
+      let wrap = document.getElementById(id);
+      if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.id = id;
+        wrap.className = 'flex space-x-3 text-lightText dark:text-darkText';
+        const list = document.getElementById('messages-list');
+        if (list) list.appendChild(wrap);
+      }
 
       const isKeyError = errMsg.includes('401') || errMsg.includes('API Key') || errMsg.includes('Unauthorized') || errMsg.includes('Invalid Token');
       const isBalanceError = errMsg.includes('402') || errMsg.includes('Balance') || errMsg.includes('Credits');
