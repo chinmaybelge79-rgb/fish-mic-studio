@@ -529,7 +529,7 @@
               <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
             </a>
           </div>
-          <input type="password" id="fish-key-input" placeholder="fa_live_... or Bearer token" class="w-full bg-lightBg dark:bg-darkBg border border-lightBorder dark:border-darkBorder rounded-xl px-3 py-2 text-lightText dark:text-darkText placeholder-lightMuted/50 focus:outline-none focus:border-lightText dark:focus:border-darkText font-mono text-xs">
+          <input type="password" id="fish-key-input" oninput="autoSaveFishKey(this.value)" placeholder="fa_live_... or Bearer token" class="w-full bg-lightBg dark:bg-darkBg border border-lightBorder dark:border-darkBorder rounded-xl px-3 py-2 text-lightText dark:text-darkText placeholder-lightMuted/50 focus:outline-none focus:border-lightText dark:focus:border-darkText font-mono text-xs">
           <div class="flex items-center gap-2 mt-2">
             <button type="button" onclick="testFishApiKey()" id="test-key-btn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-lightHover dark:bg-darkHover hover:bg-lightText hover:text-lightBg dark:hover:bg-darkText dark:hover:text-darkBg border border-lightBorder dark:border-darkBorder transition-all flex items-center gap-1.5 shrink-0">
               <svg class="w-3.5 h-3.5 text-accentBlue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -791,6 +791,16 @@
     // =========================================================================
     // Fish Audio API Key Testing & Validation
     // =========================================================================
+    function autoSaveFishKey(val) {
+      const cleanKey = (val || '').trim().replace(/^["']|["']$/g, '').trim();
+      state.fishApiKey = cleanKey;
+      localStorage.setItem('fm_fish_key', cleanKey);
+      const feedback = document.getElementById('key-test-feedback');
+      if (feedback && feedback.innerText.includes('Please paste')) {
+        feedback.innerHTML = '';
+      }
+    }
+
     async function testFishApiKey() {
       const input = document.getElementById('fish-key-input');
       const feedback = document.getElementById('key-test-feedback');
@@ -904,8 +914,12 @@
             appendUserMessage(msg.text, false);
           } else if (msg.role === 'assistant') {
             const assistantId = 'resp-restored-' + i;
-            let audioUrl = msg.audioBlob ? URL.createObjectURL(msg.audioBlob) : '';
-            renderAssistantAudioResult(assistantId, msg.text, audioUrl, msg.durationSec || 0, msg.isStitched || false, false);
+            if (msg.isError) {
+              renderAssistantError(assistantId, msg.errorMsg || 'Synthesis error', false);
+            } else {
+              let audioUrl = msg.audioBlob ? URL.createObjectURL(msg.audioBlob) : '';
+              renderAssistantAudioResult(assistantId, msg.text, audioUrl, msg.durationSec || 0, msg.isStitched || false, false);
+            }
           }
         }
         renderRecentsList();
@@ -951,8 +965,12 @@
           appendUserMessage(msg.text, false);
         } else if (msg.role === 'assistant') {
           const assistantId = 'resp-restored-' + i;
-          let audioUrl = msg.audioBlob ? URL.createObjectURL(msg.audioBlob) : '';
-          renderAssistantAudioResult(assistantId, msg.text, audioUrl, msg.durationSec || 0, msg.isStitched || false, false);
+          if (msg.isError) {
+            renderAssistantError(assistantId, msg.errorMsg || 'Synthesis error', false);
+          } else {
+            let audioUrl = msg.audioBlob ? URL.createObjectURL(msg.audioBlob) : '';
+            renderAssistantAudioResult(assistantId, msg.text, audioUrl, msg.durationSec || 0, msg.isStitched || false, false);
+          }
         }
       }
       renderRecentsList();
@@ -1230,7 +1248,14 @@
       const cleanKey = state.fishApiKey.trim().replace(/^["']|["']$/g, '');
       if (state.engine === 'cloud' && !cleanKey) {
         openSettingsModal();
-        alert('Please enter your Fish Audio Cloud API Key in Settings to synthesize voice.');
+        const feedback = document.getElementById('key-test-feedback');
+        if (feedback) feedback.innerHTML = '<span class="text-amber-500 font-semibold">⚠️ Please enter your Fish Audio API Key first.</span>';
+        const keyInput = document.getElementById('fish-key-input');
+        if (keyInput) {
+          keyInput.focus();
+          keyInput.classList.add('ring-2', 'ring-amber-500');
+          setTimeout(() => keyInput.classList.remove('ring-2', 'ring-amber-500'), 3000);
+        }
         return;
       }
 
@@ -1307,7 +1332,14 @@
       const cleanKey = state.fishApiKey.trim().replace(/^["']|["']$/g, '');
       if (state.engine === 'cloud' && !cleanKey) {
         openSettingsModal();
-        alert('Please enter your Fish Audio Cloud API Key in Settings to synthesize voice.');
+        const feedback = document.getElementById('key-test-feedback');
+        if (feedback) feedback.innerHTML = '<span class="text-amber-500 font-semibold">⚠️ Please enter your Fish Audio API Key first.</span>';
+        const keyInput = document.getElementById('fish-key-input');
+        if (keyInput) {
+          keyInput.focus();
+          keyInput.classList.add('ring-2', 'ring-amber-500');
+          setTimeout(() => keyInput.classList.remove('ring-2', 'ring-amber-500'), 3000);
+        }
         return;
       }
 
@@ -1654,7 +1686,7 @@
       scrollToBottom();
     }
 
-    function renderAssistantError(id, errMsg) {
+    function renderAssistantError(id, errMsg, saveToDB = true) {
       if (generationTimerInterval) {
         clearInterval(generationTimerInterval);
         generationTimerInterval = null;
@@ -1693,6 +1725,17 @@
           ` : ''}
         </div>
       `;
+
+      if (saveToDB && state.activeSession) {
+        state.activeSession.messages.push({
+          role: 'assistant',
+          isError: true,
+          errorMsg: errMsg,
+          timestamp: Date.now()
+        });
+        dbSaveSession(state.activeSession);
+      }
+
       scrollToBottom();
     }
 
@@ -1873,8 +1916,11 @@
 
     // Modals
     function openSettingsModal() { document.getElementById('settings-modal').classList.remove('hidden'); }
-    function closeSettingsModal() { document.getElementById('settings-modal').classList.add('hidden'); }
-    function saveSettings() {
+    function closeSettingsModal() { 
+      saveSettings(false); 
+      document.getElementById('settings-modal').classList.add('hidden'); 
+    }
+    function saveSettings(notify = true) {
       state.engine = document.getElementById('engine-select').value;
       state.fishApiKey = document.getElementById('fish-key-input').value.trim().replace(/^["']|["']$/g, '').trim();
       state.geminiApiKey = document.getElementById('gemini-key-input').value.trim();
