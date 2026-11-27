@@ -1082,16 +1082,6 @@
           console.error("Chunk synthesis error:", e);
         }
       }
-          const b = await resp.blob();
-          audioBlobs.push(b);
-        } catch (e) {
-          if (e.name === 'AbortError') {
-            console.log("Synthesis aborted by user");
-            break;
-          }
-          console.error("Chunk synthesis error:", e);
-        }
-      }
 
       if (audioBlobs.length === 0) {
         renderAssistantError(assistantId, "Synthesis was cancelled or generated no audio.");
