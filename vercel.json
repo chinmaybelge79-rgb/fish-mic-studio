@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/v1/tts", "destination": "/api/tts" },
+    { "source": "/v1/gemini/assist", "destination": "/api/gemini" }
+  ]
+}

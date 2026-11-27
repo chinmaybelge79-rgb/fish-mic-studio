@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fish Mic // Executive Voice Studio</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎙️</text></svg>">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            // Light (White Major, Black Minor)
+            lightBg: '#FFFFFF',
+            lightSidebar: '#FAFAFA',
+            lightSurface: '#FFFFFF',
+            lightHover: '#F4F4F5',
+            lightBorder: '#E4E4E7',
+            lightText: '#09090B',
+            lightMuted: '#71717A',
+            
+            // Dark (Black Major, White Minor)
+            darkBg: '#09090B',
+            darkSidebar: '#111113',
+            darkSurface: '#141417',
+            darkHover: '#27272A',
+            darkBorder: '#27272A',
+            darkText: '#FAFAFA',
+            darkMuted: '#A1A1AA',
+
+            // Brand Accents
+            accentBlue: '#2563EB',
+            accentEmerald: '#10B981',
+            accentPurple: '#7C3AED',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+    .light ::-webkit-scrollbar-thumb {
+      background: #d4d4d8;
+      border-radius: 9999px;
+    }
+    .light ::-webkit-scrollbar-thumb:hover {
+      background: #a1a1aa;
+    }
+
+    textarea {
+      field-sizing: content;
+      resize: none;
+    }
+
+    #sidebar {
+      transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+</head>
+<body class="bg-lightBg dark:bg-darkBg text-lightText dark:text-darkText font-sans h-screen w-screen overflow-hidden flex antialiased select-none transition-colors duration-200">
+
+  <!-- ========================================================================= -->
+  <!-- 1. LEFT SIDEBAR (Width: 260px, Collapsible, Clean Minimalist Craft) -->
+  <!-- ========================================================================= -->
+  <aside id="sidebar" class="w-[260px] h-screen bg-lightSidebar dark:bg-darkSidebar border-r border-lightBorder dark:border-darkBorder flex flex-col shrink-0 z-30 relative select-none">
+    
+    <!-- Sidebar Header -->
+    <div class="h-14 px-3.5 flex items-center justify-between shrink-0 border-b border-lightBorder/70 dark:border-darkBorder/70">
+      <div class="flex items-center space-x-2.5">
+        <div class="w-7 h-7 rounded-lg bg-lightText dark:bg-darkText flex items-center justify-center text-lightBg dark:text-darkBg font-bold text-xs shadow-sm">
+          FM
+        </div>
+        <div>
+          <div class="font-semibold text-sm text-lightText dark:text-darkText tracking-tight leading-none">Fish Mic</div>
+          <div class="text-[10px] text-lightMuted dark:text-darkMuted font-mono leading-none mt-1">S2-Pro // Studio</div>
+        </div>
+      </div>
+      <button onclick="toggleSidebar()" class="p-1.5 rounded-lg text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText hover:bg-lightHover dark:hover:bg-darkHover transition-colors" title="Collapse sidebar">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+      </button>
+    </div>
+
+    <!-- Navigation List -->
+    <div class="flex-1 overflow-y-auto px-2.5 py-3 space-y-5">
+      
+      <!-- Primary Actions -->
+      <nav class="space-y-1">
+        <!-- New Generation Button -->
+        <button onclick="startNewChat()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-lightText dark:bg-darkText text-lightBg dark:text-darkBg text-xs font-semibold shadow-sm hover:opacity-90 transition-opacity">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          <span class="truncate">New Generation</span>
+        </button>
+
+        <!-- Voice Cloning Timbre Vault -->
+        <button onclick="openVoiceModal()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText hover:bg-lightHover dark:hover:bg-darkHover text-xs font-medium transition-colors">
+          <svg class="w-3.5 h-3.5 shrink-0 text-accentBlue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
+          <span class="truncate">Voice Cloning Vault</span>
+        </button>
+
+        <!-- 15-20 Min Engine Mode -->
+        <button onclick="toggleLongFormMode()" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText hover:bg-lightHover dark:hover:bg-darkHover text-xs font-medium transition-colors">
+          <div class="flex items-center gap-2.5 truncate">
+            <svg class="w-3.5 h-3.5 shrink-0 text-accentEmerald" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span class="truncate">15–20 Min Engine</span>
+          </div>
+          <span id="sidebar-longform-status" class="text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-lightHover dark:bg-darkHover border border-lightBorder dark:border-darkBorder font-semibold">Off</span>
+        </button>
+
+        <!-- Acoustic Prompt Guide -->
+        <button onclick="openGuideModal()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText hover:bg-lightHover dark:hover:bg-darkHover text-xs font-medium transition-colors">
+          <svg class="w-3.5 h-3.5 shrink-0 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="M2 12h4"/><path d="m4.93 19.07 2.83-2.83"/><path d="M12 22v-4"/><path d="m19.07 19.07-2.83-2.83"/><path d="M22 12h-4"/><path d="m19.07 4.93-2.83 2.83"/></svg>
+          <span class="truncate">Prompt Syntax Guide</span>
+        </button>
+
+        <!-- Settings & Gemini Key -->
+        <button onclick="openSettingsModal()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText hover:bg-lightHover dark:hover:bg-darkHover text-xs font-medium transition-colors">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span class="truncate">Settings & Gemini Key</span>
+        </button>
+      </nav>
+
+      <!-- Recents Section -->
+      <div>
+        <div class="text-[10px] text-lightMuted dark:text-darkMuted px-3 mb-2 font-semibold tracking-wider uppercase">Recent Sessions</div>
+        <div id="recents-list" class="space-y-0.5">
+          <button onclick="loadRecentChat(0)" class="w-full text-left px-3 py-1.5 rounded-lg text-xs text-lightText dark:text-darkText hover:bg-lightHover dark:hover:bg-darkHover truncate transition-colors block">
+            Accounting Masterclass 15-20 Min
+          </button>
+          <button onclick="loadRecentChat(1)" class="w-full text-left px-3 py-1.5 rounded-lg text-xs text-lightText dark:text-darkText hover:bg-lightHover dark:hover:bg-darkHover truncate transition-colors block">
+            Executive Strategic Briefing
+          </button>
+          <button onclick="loadRecentChat(2)" class="w-full text-left px-3 py-1.5 rounded-lg text-xs text-lightText dark:text-darkText hover:bg-lightHover dark:hover:bg-darkHover truncate transition-colors block">
+            Zero-Shot Voice Cloning Demo
+          </button>
+          <button onclick="loadRecentChat(3)" class="w-full text-left px-3 py-1.5 rounded-lg text-xs text-lightText dark:text-darkText hover:bg-lightHover dark:hover:bg-darkHover truncate transition-colors block">
+            Dramatic Whispers & Emotional Take
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Sidebar Footer -->
+    <div class="p-3 border-t border-lightBorder/70 dark:border-darkBorder/70 shrink-0 bg-lightSidebar dark:bg-darkSidebar flex items-center justify-between">
+      <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="openSettingsModal()">
+        <div class="w-7 h-7 rounded-full bg-accentPurple flex items-center justify-center text-white text-[10px] font-bold tracking-wider shrink-0 shadow-sm">
+          MU
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="text-xs font-semibold text-lightText dark:text-darkText truncate leading-tight">Madara Uchiha</div>
+          <div class="text-[10px] text-lightMuted dark:text-darkMuted leading-tight font-mono">Fish Mic // MPS</div>
+        </div>
+      </div>
+
+      <!-- Theme Switcher Pill -->
+      <button onclick="toggleTheme()" class="p-1.5 rounded-lg text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText hover:bg-lightHover dark:hover:bg-darkHover transition-colors" title="Toggle Light / Dark Mode">
+        <svg id="theme-sun-icon" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        <svg id="theme-moon-icon" class="w-4 h-4 block dark:hidden text-zinc-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+
+  </aside>
+
+  <!-- ========================================================================= -->
+  <!-- 2. MAIN VIEWPORT (Institutional Minimal Canvas, Responsive & Clean) -->
+  <!-- ========================================================================= -->
+  <main class="flex-1 h-screen flex flex-col min-w-0 bg-lightBg dark:bg-darkBg relative overflow-hidden transition-colors duration-200">
+
+    <!-- Top Minimal Navigation Bar -->
+    <header class="h-14 px-4 flex items-center justify-between shrink-0 z-20 bg-lightBg/80 dark:bg-darkBg/80 backdrop-blur border-b border-lightBorder/70 dark:border-darkBorder/70">
+      <div class="flex items-center space-x-2.5">
+        <!-- Sidebar Toggle (visible when collapsed) -->
+        <button id="sidebar-open-btn" onclick="toggleSidebar()" class="hidden p-1.5 rounded-lg text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText hover:bg-lightHover dark:hover:bg-darkHover transition-colors" title="Open sidebar">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+        </button>
+
+        <span class="text-sm font-semibold text-lightText dark:text-darkText tracking-tight flex items-center gap-2">
+          <span>Fish Mic</span>
+          <span class="text-[10px] font-mono text-lightMuted dark:text-darkMuted px-2 py-0.5 rounded bg-lightHover dark:bg-darkHover border border-lightBorder dark:border-darkBorder">S2-Pro // 4B Dual-AR</span>
+          <span id="header-engine-badge" class="text-[10px] font-mono text-accentEmerald px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 font-medium">Cloud NVIDIA H100</span>
+        </span>
+      </div>
+
+      <!-- Top Right Controls -->
+      <div class="flex items-center space-x-2">
+        <!-- Theme Toggle Button -->
+        <button onclick="toggleTheme()" class="flex items-center gap-1.5 text-xs text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText px-2.5 py-1.5 rounded-full border border-lightBorder dark:border-darkBorder hover:bg-lightHover dark:hover:bg-darkHover transition-colors">
+          <svg id="header-sun-icon" class="w-3.5 h-3.5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg id="header-moon-icon" class="w-3.5 h-3.5 block dark:hidden text-zinc-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <span id="theme-label" class="font-medium text-[11px]">Dark</span>
+        </button>
+
+        <!-- 15-20 Min Engine Toggle Pill -->
+        <button onclick="toggleLongFormMode()" id="long-form-pill" class="flex items-center gap-1.5 text-xs text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText px-2.5 py-1.5 rounded-full bg-lightSurface dark:bg-darkSurface border border-lightBorder dark:border-darkBorder transition-colors">
+          <span id="longform-indicator-dot" class="w-1.5 h-1.5 rounded-full bg-lightMuted dark:bg-darkMuted"></span>
+          <span>15–20m Engine</span>
+        </button>
+
+        <!-- Acoustic Prompt Guide Pill -->
+        <button onclick="openGuideModal()" class="flex items-center gap-1.5 text-xs text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText px-2.5 py-1.5 rounded-full bg-lightSurface dark:bg-darkSurface border border-lightBorder dark:border-darkBorder transition-colors" title="View prompt syntax cheatsheet">
+          <span class="text-amber-500 font-bold">?</span>
+          <span>Syntax Guide</span>
+        </button>
+
+        <!-- Settings Button -->
+        <button onclick="openSettingsModal()" class="p-2 rounded-lg text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText hover:bg-lightHover dark:hover:bg-darkHover transition-colors" title="Settings">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- SCROLLABLE CHAT CONTAINER (min-h-0 + overflow-y-auto) -->
+    <!-- ===================================================================== -->
+    <div id="chat-scroll-container" class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-6 pb-44 scroll-smooth">
+      <div class="max-w-3xl mx-auto flex flex-col space-y-6">
+
+        <!-- ================================================================= -->
+        <!-- EMPTY STATE (Centered vertically/horizontally, max 768px) -->
+        <!-- ================================================================= -->
+        <div id="empty-state" class="py-14 flex flex-col items-center justify-center text-center">
+          
+          <!-- Monogram & Greeting -->
+          <div class="w-12 h-12 rounded-2xl bg-lightText dark:bg-darkText text-lightBg dark:text-darkBg flex items-center justify-center mb-5 font-bold text-lg shadow-sm">
+            FM
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-semibold text-lightText dark:text-darkText mb-2 tracking-tight">
+            Fish Mic Studio
+          </h1>
+          <p class="text-xs sm:text-sm text-lightMuted dark:text-darkMuted mb-8 max-w-md">
+            Institutional voice generation and zero-shot cloning powered by S2-Pro. Paste any script, article, or lecture.
+          </p>
+
+          <!-- Omnibox Centerpiece Input Bar -->
+          <div class="w-full max-w-2xl bg-lightSurface dark:bg-darkSurface rounded-3xl p-3.5 shadow-lg border border-lightBorder dark:border-darkBorder focus-within:border-lightText dark:focus-within:border-darkText transition-all text-left">
+            <textarea 
+              id="center-composer-input" 
+              rows="2" 
+              placeholder="Paste any speech, article, or 15–20 min script..."
+              class="w-full bg-transparent text-lightText dark:text-darkText placeholder-lightMuted dark:placeholder-darkMuted focus:outline-none text-[15px] leading-relaxed resize-none max-h-48 px-2 py-1"
+              onkeydown="handleKeyDown(event, 'center')"
+              oninput="handleInput(this)"
+            ></textarea>
+
+            <!-- Bottom stats & controls inside centerpiece bar -->
+            <div class="flex items-center justify-between pt-2.5 border-t border-lightBorder/50 dark:border-darkBorder/50 mt-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <!-- Attach Voice Reference Button (+) -->
+                <button onclick="openVoiceModal()" class="p-1.5 rounded-full text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText hover:bg-lightHover dark:hover:bg-darkHover transition-colors" title="Attach voice clone audio">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                </button>
+
+                <!-- Gemini Polish Script button -->
+                <button onclick="runGeminiPolish('center')" id="polish-btn-center" class="flex items-center gap-1 text-xs text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText px-2.5 py-1 rounded-full hover:bg-lightHover dark:hover:bg-darkHover transition-colors border border-lightBorder/70 dark:border-darkBorder/70" title="Optimize pauses with Gemini">
+                  <span class="text-indigo-500 font-bold">✦</span>
+                  <span class="font-medium">Polish</span>
+                </button>
+
+                <!-- Voice Clone Attached Badge -->
+                <span id="center-voice-badge" class="hidden text-[11px] bg-accentBlue/10 text-accentBlue border border-accentBlue/20 px-2 py-0.5 rounded-full flex items-center gap-1 font-medium">
+                  <span>Voice active</span>
+                  <button onclick="removeAttachedVoice()" class="hover:opacity-75">×</button>
+                </span>
+
+                <!-- Text Telemetry (Words, Chars, Est. Duration) -->
+                <span id="center-stats" class="text-[10px] text-lightMuted dark:text-darkMuted font-mono ml-1 hidden">
+                  0 words (~0s)
+                </span>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <!-- Dictation button (Mic) -->
+                <button onclick="toggleDictation()" id="mic-btn-center" class="p-1.5 rounded-full text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText hover:bg-lightHover dark:hover:bg-darkHover transition-colors" title="Dictate script">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                </button>
+
+                <!-- Voice Mode CTA: High contrast Solid Button -->
+                <button onclick="submitPrompt('center')" class="bg-lightText dark:bg-darkText text-lightBg dark:text-darkBg p-2 rounded-full shadow-md hover:opacity-90 active:scale-95 transition-all flex items-center justify-center" title="Synthesize Voice">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Useful Voice Presets -->
+          <div class="w-full max-w-2xl mt-6 space-y-2.5 pl-2 text-left">
+            <div onclick="loadRecentChat(0)" class="flex items-center gap-3 text-xs sm:text-sm text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText cursor-pointer transition-colors group">
+              <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>15–20 Min Masterclass / Lecture Script (Long-Form)</span>
+            </div>
+            <div onclick="loadRecentChat(1)" class="flex items-center gap-3 text-xs sm:text-sm text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText cursor-pointer transition-colors group">
+              <svg class="w-4 h-4 text-accentBlue shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+              <span>Executive Advisory (Deliberate & Measured)</span>
+            </div>
+            <div onclick="loadRecentChat(3)" class="flex items-center gap-3 text-xs sm:text-sm text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText cursor-pointer transition-colors group">
+              <svg class="w-4 h-4 text-purple-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
+              <span>Dramatic Monologue (Whispers, Pauses & Em-Dashes)</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Dynamic Message Stream -->
+        <div id="messages-list" class="flex flex-col space-y-6">
+          <!-- Messages inserted dynamically here -->
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Floating Scroll-To-Bottom Button -->
+    <button 
+      id="scroll-bottom-btn" 
+      onclick="scrollToBottom(true)" 
+      class="hidden absolute bottom-24 right-8 z-30 p-2.5 rounded-full bg-lightSurface dark:bg-darkSurface border border-lightBorder dark:border-darkBorder text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText shadow-lg transition-all hover:scale-105 active:scale-95"
+      title="Scroll to bottom"
+    >
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+    </button>
+
+    <!-- ===================================================================== -->
+    <!-- ANCHORED CHATGPT BOTTOM COMPOSER (Active Chat View Only) -->
+    <!-- ===================================================================== -->
+    <div id="bottom-composer-wrapper" class="hidden absolute bottom-0 left-0 right-0 z-20 pointer-events-none" style="display: none;">
+      <!-- Gradient Fade -->
+      <div class="h-8 bg-gradient-to-t from-lightBg dark:from-darkBg via-lightBg/95 dark:via-darkBg/95 to-transparent"></div>
+
+      <div class="bg-lightBg dark:bg-darkBg pb-6 px-4 pointer-events-auto transition-colors duration-200">
+        <div class="max-w-3xl mx-auto">
+          
+          <!-- Omnibox Input Bar in Bottom Active View -->
+          <div class="w-full bg-lightSurface dark:bg-darkSurface rounded-3xl p-3 shadow-lg border border-lightBorder dark:border-darkBorder focus-within:border-lightText dark:focus-within:border-darkText transition-all">
+            <textarea 
+              id="bottom-composer-input" 
+              rows="1" 
+              placeholder="Paste any script or 15–20 min text for Fish Mic..."
+              class="w-full bg-transparent text-lightText dark:text-darkText placeholder-lightMuted dark:placeholder-darkMuted focus:outline-none text-[15px] leading-relaxed resize-none max-h-48 px-2 py-1"
+              onkeydown="handleKeyDown(event, 'bottom')"
+              oninput="handleInput(this)"
+            ></textarea>
+
+            <!-- Bottom Omnibox Toolbar -->
+            <div class="flex items-center justify-between pt-2 border-t border-lightBorder/50 dark:border-darkBorder/50 mt-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <!-- Plus button (Attach Voice) -->
+                <button onclick="openVoiceModal()" class="p-1.5 rounded-full text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText hover:bg-lightHover dark:hover:bg-darkHover transition-colors" title="Attach voice clone audio">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                </button>
+
+                <!-- Voice Clone Attached Badge -->
+                <span id="voice-clone-badge" class="hidden text-[11px] bg-accentBlue/10 text-accentBlue border border-accentBlue/20 px-2 py-0.5 rounded-full flex items-center gap-1 font-medium">
+                  <span>Voice active</span>
+                  <button onclick="removeAttachedVoice()" class="hover:opacity-75">×</button>
+                </span>
+
+                <!-- Gemini Polish Script button -->
+                <button onclick="runGeminiPolish('bottom')" id="polish-btn-bottom" class="flex items-center gap-1 text-xs text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText px-2.5 py-1 rounded-full hover:bg-lightHover dark:hover:bg-darkHover transition-colors border border-lightBorder/70 dark:border-darkBorder/70" title="Optimize pauses with Gemini">
+                  <span class="text-indigo-500 font-bold">✦</span>
+                  <span class="font-medium">Polish</span>
+                </button>
+
+                <!-- Bottom Telemetry -->
+                <span id="bottom-stats" class="text-[10px] text-lightMuted dark:text-darkMuted font-mono ml-1 hidden">
+                  0 words (~0s)
+                </span>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <!-- Dictation button (Mic) -->
+                <button onclick="toggleDictation()" id="mic-btn-bottom" class="p-1.5 rounded-full text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText hover:bg-lightHover dark:hover:bg-darkHover transition-colors" title="Dictate script">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                </button>
+
+                <!-- Voice Mode CTA: Solid High Contrast Button -->
+                <button onclick="submitPrompt('bottom')" class="bg-lightText dark:bg-darkText text-lightBg dark:text-darkBg p-2 rounded-full shadow-md hover:opacity-90 active:scale-95 transition-all flex items-center justify-center" title="Synthesize Voice">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-[11px] text-lightMuted dark:text-darkMuted text-center mt-2 font-mono">
+            Fish Mic Studio // Powered by Fish Audio S2-Pro on Apple Silicon MPS.
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- MODALS (Settings, Voice Cloning, Acoustic Prompt Guide) -->
+  <!-- ========================================================================= -->
+
+  <!-- Acoustic Prompt Syntax Guide Modal -->
+  <div id="guide-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-lightSurface dark:bg-darkSurface border border-lightBorder dark:border-darkBorder rounded-2xl w-full max-w-xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between border-b border-lightBorder dark:border-darkBorder px-6 py-4">
+        <div>
+          <h3 class="font-semibold text-base text-lightText dark:text-darkText">Fish Mic Prompt Syntax Cheatsheet</h3>
+          <p class="text-xs text-lightMuted dark:text-darkMuted">Natural-language tags and acoustic punctuation rules</p>
+        </div>
+        <button onclick="closeGuideModal()" class="text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText p-1.5 rounded-lg">✕</button>
+      </div>
+
+      <div class="p-6 space-y-5 overflow-y-auto text-xs leading-relaxed">
+        <div>
+          <div class="font-semibold text-lightText dark:text-darkText mb-1.5 uppercase tracking-wider text-[11px]">1. Punctuation Timing Directives</div>
+          <ul class="space-y-1.5 text-lightMuted dark:text-darkMuted">
+            <li><code class="px-1.5 py-0.5 rounded bg-lightHover dark:bg-darkHover text-lightText dark:text-darkText font-mono">,</code> <strong>Comma</strong>: Micro-breath pause (~180ms) without pitch reset.</li>
+            <li><code class="px-1.5 py-0.5 rounded bg-lightHover dark:bg-darkHover text-lightText dark:text-darkText font-mono">.</code> <strong>Period</strong>: Full sentence completion & breath cadence reset (~500ms).</li>
+            <li><code class="px-1.5 py-0.5 rounded bg-lightHover dark:bg-darkHover text-lightText dark:text-darkText font-mono">—</code> <strong>Em-Dash</strong>: Sudden dramatic break or hesitation before a punchline.</li>
+            <li><code class="px-1.5 py-0.5 rounded bg-lightHover dark:bg-darkHover text-lightText dark:text-darkText font-mono">...</code> <strong>Ellipsis</strong>: Trailing off, contemplative breath intake (~700ms).</li>
+            <li><code class="px-1.5 py-0.5 rounded bg-lightHover dark:bg-darkHover text-lightText dark:text-darkText font-mono">w-wait</code> <strong>Single Hyphen</strong>: Stutters, hesitation, or syllable elongation.</li>
+          </ul>
+        </div>
+
+        <div>
+          <div class="font-semibold text-lightText dark:text-darkText mb-1.5 uppercase tracking-wider text-[11px]">2. Inline Emotion & Delivery Tags [tag]</div>
+          <div class="grid grid-cols-2 gap-2 text-lightMuted dark:text-darkMuted">
+            <div class="p-2.5 rounded-xl border border-lightBorder dark:border-darkBorder bg-lightHover/50 dark:bg-darkHover/50">
+              <span class="font-mono text-lightText dark:text-darkText font-semibold">[whisper]</span>
+              <p class="text-[11px] mt-0.5">Low-energy breathy whisper</p>
+            </div>
+            <div class="p-2.5 rounded-xl border border-lightBorder dark:border-darkBorder bg-lightHover/50 dark:bg-darkHover/50">
+              <span class="font-mono text-lightText dark:text-darkText font-semibold">[deliberate]</span>
+              <p class="text-[11px] mt-0.5">Authoritative executive cadence</p>
+            </div>
+            <div class="p-2.5 rounded-xl border border-lightBorder dark:border-darkBorder bg-lightHover/50 dark:bg-darkHover/50">
+              <span class="font-mono text-lightText dark:text-darkText font-semibold">[calm]</span>
+              <p class="text-[11px] mt-0.5">Steady, reassuring pacing</p>
+            </div>
+            <div class="p-2.5 rounded-xl border border-lightBorder dark:border-darkBorder bg-lightHover/50 dark:bg-darkHover/50">
+              <span class="font-mono text-lightText dark:text-darkText font-semibold">[pause]</span>
+              <p class="text-[11px] mt-0.5">Explicit audible silence</p>
+            </div>
+            <div class="p-2.5 rounded-xl border border-lightBorder dark:border-darkBorder bg-lightHover/50 dark:bg-darkHover/50">
+              <span class="font-mono text-lightText dark:text-darkText font-semibold">[laughing]</span>
+              <p class="text-[11px] mt-0.5">Laughing vocal inflection</p>
+            </div>
+            <div class="p-2.5 rounded-xl border border-lightBorder dark:border-darkBorder bg-lightHover/50 dark:bg-darkHover/50">
+              <span class="font-mono text-lightText dark:text-darkText font-semibold">[sigh]</span>
+              <p class="text-[11px] mt-0.5">Exhale breath release</p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="font-semibold text-lightText dark:text-darkText mb-1.5 uppercase tracking-wider text-[11px]">3. Multi-Speaker Character Tags</div>
+          <p class="text-lightMuted dark:text-darkMuted font-mono text-[11px] bg-lightHover dark:bg-darkHover p-2 rounded-lg border border-lightBorder dark:border-darkBorder">
+            &lt;|speaker:0|&gt; Welcome back. [pause]<br>
+            &lt;|speaker:1|&gt; [excited] Have you seen the new audio samples?
+          </p>
+        </div>
+      </div>
+
+      <div class="px-6 py-3 border-t border-lightBorder dark:border-darkBorder bg-lightHover/50 dark:bg-darkHover/50 flex justify-end">
+        <button onclick="closeGuideModal()" class="px-4 py-2 rounded-xl text-xs bg-lightText dark:bg-darkText text-lightBg dark:text-darkBg font-medium hover:opacity-90">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & Plugins Modal -->
+  <div id="settings-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-lightSurface dark:bg-darkSurface border border-lightBorder dark:border-darkBorder rounded-2xl w-full max-w-lg p-6 space-y-5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-lightBorder dark:border-darkBorder pb-3">
+        <h3 class="font-semibold text-base text-lightText dark:text-darkText">Fish Mic Engine Settings</h3>
+        <button onclick="closeSettingsModal()" class="text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText p-1 rounded-lg">✕</button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <!-- Inference Engine Switcher -->
+        <div>
+          <label class="block font-medium text-lightMuted dark:text-darkMuted mb-1.5 uppercase tracking-wider">Inference Engine</label>
+          <select id="engine-select" class="w-full bg-lightBg dark:bg-darkBg border border-lightBorder dark:border-darkBorder rounded-xl px-3 py-2 text-lightText dark:text-darkText text-xs focus:outline-none">
+            <option value="cloud">Fish Audio Cloud (Hosted S2-Pro // Zero Mac Load)</option>
+            <option value="local">Local S2-Pro Engine (Apple Silicon MPS // 127.0.0.1:8080)</option>
+          </select>
+          <p class="text-[11px] text-lightMuted dark:text-darkMuted mt-1">Cloud runs on Fish Audio's NVIDIA H100 clusters with blazing speed and 0 MB Mac RAM usage.</p>
+        </div>
+
+        <!-- Fish Audio API Key -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block font-medium text-lightMuted dark:text-darkMuted uppercase tracking-wider">Fish Audio Cloud API Key</label>
+            <a href="https://fish.audio/app/api-keys/" target="_blank" class="text-[11px] text-accentBlue hover:underline flex items-center gap-1 font-semibold">
+              <span>Get API Key</span>
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
+            </a>
+          </div>
+          <input type="password" id="fish-key-input" placeholder="fa_live_... or Bearer token" class="w-full bg-lightBg dark:bg-darkBg border border-lightBorder dark:border-darkBorder rounded-xl px-3 py-2 text-lightText dark:text-darkText placeholder-lightMuted/50 focus:outline-none focus:border-lightText dark:focus:border-darkText font-mono text-xs">
+          <p class="text-[11px] text-lightMuted dark:text-darkMuted mt-1">Required for Fish Audio Cloud API. Stored securely in your browser's localStorage.</p>
+        </div>
+
+        <!-- Gemini API Key -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block font-medium text-lightMuted dark:text-darkMuted uppercase tracking-wider">Gemini API Key (Supporting Script Assistant)</label>
+            <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-[11px] text-accentBlue hover:underline flex items-center gap-1 font-semibold">
+              <span>Get Free Key</span>
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
+            </a>
+          </div>
+          <input type="password" id="gemini-key-input" placeholder="AIzaSy..." class="w-full bg-lightBg dark:bg-darkBg border border-lightBorder dark:border-darkBorder rounded-xl px-3 py-2 text-lightText dark:text-darkText placeholder-lightMuted/50 focus:outline-none focus:border-lightText dark:focus:border-darkText font-mono text-xs">
+          <p class="text-[11px] text-lightMuted dark:text-darkMuted mt-1">Used to format scripts with breathing pauses, em-dashes, and 15–20 min paragraph sectioning.</p>
+        </div>
+
+        <!-- Chunk Length -->
+        <div>
+          <label class="block font-medium text-lightMuted dark:text-darkMuted mb-1.5 uppercase tracking-wider">Chunk Length (Characters per segment)</label>
+          <input type="number" id="chunk-size-input" value="240" min="50" max="600" class="w-full bg-lightBg dark:bg-darkBg border border-lightBorder dark:border-darkBorder rounded-xl px-3 py-2 text-lightText dark:text-darkText font-mono text-xs">
+          <p class="text-[11px] text-lightMuted dark:text-darkMuted mt-1">Optimal 220–280 characters for natural speech paragraph rhythm and fast stitching.</p>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-lightBorder dark:border-darkBorder">
+        <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl text-xs text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText hover:bg-lightHover dark:hover:bg-darkHover">Cancel</button>
+        <button onclick="saveSettings()" class="px-4 py-2 rounded-xl text-xs bg-lightText dark:bg-darkText text-lightBg dark:text-darkBg font-medium hover:opacity-90">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Voice Cloning Modal -->
+  <div id="voice-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-lightSurface dark:bg-darkSurface border border-lightBorder dark:border-darkBorder rounded-2xl w-full max-w-lg p-6 space-y-5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-lightBorder dark:border-darkBorder pb-3">
+        <h3 class="font-semibold text-base text-lightText dark:text-darkText">Attach Voice Timbre (Zero-Shot)</h3>
+        <button onclick="closeVoiceModal()" class="text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText p-1 rounded-lg">✕</button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block font-medium text-lightMuted dark:text-darkMuted uppercase tracking-wider">Option A: Marketplace Voice Reference ID (Instant)</label>
+            <a href="https://fish.audio/models" target="_blank" class="text-[11px] text-accentBlue hover:underline flex items-center gap-1 font-semibold">
+              <span>Browse Voices</span>
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
+            </a>
+          </div>
+          <input type="text" id="voice-ref-id-input" placeholder="e.g. 7f92f8afb8ec43bf81429cc1c9199cb1" class="w-full bg-lightBg dark:bg-darkBg border border-lightBorder dark:border-darkBorder rounded-xl px-3 py-2 text-lightText dark:text-darkText placeholder-lightMuted/50 focus:outline-none font-mono text-xs">
+          <p class="text-[11px] text-lightMuted dark:text-darkMuted mt-1">Copy any model ID from fish.audio/models for instant high-fidelity studio timbres.</p>
+        </div>
+
+        <div class="flex items-center gap-2 my-1">
+          <div class="flex-1 h-px bg-lightBorder dark:bg-darkBorder"></div>
+          <span class="text-[10px] uppercase font-mono text-lightMuted dark:text-darkMuted">Or Custom Upload</span>
+          <div class="flex-1 h-px bg-lightBorder dark:bg-darkBorder"></div>
+        </div>
+
+        <div>
+          <label class="block font-medium text-lightMuted dark:text-darkMuted mb-1.5 uppercase tracking-wider">Option B: Reference Audio Sample (.wav / .mp3 / 5–15 sec)</label>
+          <input type="file" id="voice-file-input" accept="audio/*" class="w-full text-xs text-lightMuted dark:text-darkMuted file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-lightHover dark:file:bg-darkHover file:text-lightText dark:file:text-darkText hover:file:opacity-80 cursor-pointer">
+        </div>
+
+        <div>
+          <label class="block font-medium text-lightMuted dark:text-darkMuted mb-1.5 uppercase tracking-wider">Verbatim Reference Transcript (For Option B)</label>
+          <textarea id="voice-transcript-input" rows="2" placeholder="Type the exact spoken words in the uploaded audio sample above..." class="w-full bg-lightBg dark:bg-darkBg border border-lightBorder dark:border-darkBorder rounded-xl p-3 text-lightText dark:text-darkText placeholder-lightMuted/50 focus:outline-none focus:border-lightText dark:focus:border-darkText text-xs"></textarea>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-lightBorder dark:border-darkBorder">
+        <button onclick="closeVoiceModal()" class="px-4 py-2 rounded-xl text-xs text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText hover:bg-lightHover dark:hover:bg-darkHover">Cancel</button>
+        <button onclick="saveVoiceAttachment()" class="px-4 py-2 rounded-xl text-xs bg-lightText dark:bg-darkText text-lightBg dark:text-darkBg font-medium hover:opacity-90">Attach Voice</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- JAVASCRIPT APPLICATION CORE -->
+  <!-- ========================================================================= -->
+  <script>
+    // State management
+    const state = {
+      theme: localStorage.getItem('fm_theme') || 'light', // Default to Light Mode (White Major, Black Minor)
+      engine: localStorage.getItem('fm_engine') || 'cloud', // 'cloud' (Fish Audio Cloud) or 'local'
+      fishApiKey: localStorage.getItem('fm_fish_key') || '',
+      voiceReferenceId: localStorage.getItem('fm_voice_ref_id') || '',
+      sidebarOpen: true,
+      longFormMode: false,
+      isGenerating: false,
+      geminiApiKey: localStorage.getItem('fs_gemini_key') || '',
+      chunkSize: parseInt(localStorage.getItem('fs_chunk_size')) || 240,
+      attachedVoiceBase64: null,
+      attachedVoiceTranscript: localStorage.getItem('fs_ref_transcript') || '',
+      messages: []
+    };
+
+    // Apply Theme on Boot
+    function applyTheme(t) {
+      state.theme = t;
+      localStorage.setItem('fm_theme', t);
+      const root = document.documentElement;
+      const themeLabel = document.getElementById('theme-label');
+
+      if (t === 'dark') {
+        root.classList.add('dark');
+        root.classList.remove('light');
+        if (themeLabel) themeLabel.innerText = 'Dark';
+      } else {
+        root.classList.remove('dark');
+        root.classList.add('light');
+        if (themeLabel) themeLabel.innerText = 'Light';
+      }
+    }
+
+    function toggleTheme() {
+      applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+    }
+
+    // Load initial configuration
+    document.addEventListener('DOMContentLoaded', () => {
+      applyTheme(state.theme);
+      if (document.getElementById('engine-select')) document.getElementById('engine-select').value = state.engine;
+      if (document.getElementById('fish-key-input')) document.getElementById('fish-key-input').value = state.fishApiKey;
+      if (document.getElementById('voice-ref-id-input')) document.getElementById('voice-ref-id-input').value = state.voiceReferenceId;
+      if (document.getElementById('gemini-key-input')) document.getElementById('gemini-key-input').value = state.geminiApiKey;
+      if (document.getElementById('chunk-size-input')) document.getElementById('chunk-size-input').value = state.chunkSize;
+      
+      if (state.voiceReferenceId) {
+        document.getElementById('voice-clone-badge').classList.remove('hidden');
+        const centerBadge = document.getElementById('center-voice-badge');
+        if (centerBadge) centerBadge.classList.remove('hidden');
+      }
+
+      // Auto-detect scroll position to toggle the jump-to-bottom button
+      const scrollContainer = document.getElementById('chat-scroll-container');
+      scrollContainer.addEventListener('scroll', () => {
+        const btn = document.getElementById('scroll-bottom-btn');
+        const isFarUp = scrollContainer.scrollHeight - scrollContainer.scrollTop - scrollContainer.clientHeight > 250;
+        if (isFarUp && state.messages.length > 0) {
+          btn.classList.remove('hidden');
+        } else {
+          btn.classList.add('hidden');
+        }
+      });
+    });
+
+    // Sidebar Toggle
+    function toggleSidebar() {
+      state.sidebarOpen = !state.sidebarOpen;
+      const sidebar = document.getElementById('sidebar');
+      const openBtn = document.getElementById('sidebar-open-btn');
+      
+      if (state.sidebarOpen) {
+        sidebar.classList.remove('-ml-[260px]');
+        openBtn.classList.add('hidden');
+      } else {
+        sidebar.classList.add('-ml-[260px]');
+        openBtn.classList.remove('hidden');
+      }
+    }
+
+    // Long-Form Mode Toggle (15–20 minutes)
+    function toggleLongFormMode() {
+      state.longFormMode = !state.longFormMode;
+      const dot = document.getElementById('longform-indicator-dot');
+      const pill = document.getElementById('long-form-pill');
+      const sidebarStatus = document.getElementById('sidebar-longform-status');
+
+      if (state.longFormMode) {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-sm';
+        pill.classList.add('border-emerald-500/50', 'text-emerald-500');
+        sidebarStatus.innerText = 'Active';
+        sidebarStatus.className = 'text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 font-semibold';
+      } else {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-lightMuted dark:bg-darkMuted';
+        pill.classList.remove('border-emerald-500/50', 'text-emerald-500');
+        sidebarStatus.innerText = 'Off';
+        sidebarStatus.className = 'text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-lightHover dark:bg-darkHover border border-lightBorder dark:border-darkBorder font-semibold';
+      }
+    }
+
+    // Start New Chat Session
+    function startNewChat() {
+      document.getElementById('messages-list').innerHTML = '';
+      document.getElementById('empty-state').classList.remove('hidden');
+      const bottomWrapper = document.getElementById('bottom-composer-wrapper');
+      bottomWrapper.classList.add('hidden');
+      bottomWrapper.style.display = 'none';
+      state.messages = [];
+      const center = document.getElementById('center-composer-input');
+      const bottom = document.getElementById('bottom-composer-input');
+      if (center) {
+        center.value = '';
+        center.style.height = 'auto';
+        center.focus();
+      }
+      if (bottom) {
+        bottom.value = '';
+        bottom.style.height = 'auto';
+      }
+      updateStats();
+    }
+        bottom.style.height = 'auto';
+      }
+      updateStats();
+    }
+
+    // Auto-resize input & update live telemetry
+    function handleInput(el) {
+      el.style.height = 'auto';
+      el.style.height = (el.scrollHeight) + 'px';
+      updateStats(el.value);
+    }
+
+    function updateStats(text = '') {
+      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+      const chars = text.length;
+      // Normal speech is ~150 words per minute (2.5 words per sec)
+      const estSec = Math.round(words / 2.5);
+      const estFormatted = estSec > 60 ? `${Math.round(estSec / 60)}m ${estSec % 60}s` : `${estSec}s`;
+
+      const centerStats = document.getElementById('center-stats');
+      const bottomStats = document.getElementById('bottom-stats');
+
+      const msg = `${chars} chars · ${words} words (~${estFormatted})`;
+
+      [centerStats, bottomStats].forEach(s => {
+        if (!s) return;
+        if (chars > 0) {
+          s.innerText = msg;
+          s.classList.remove('hidden');
+        } else {
+          s.classList.add('hidden');
+        }
+      });
+    }
+
+    function handleKeyDown(e, source) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        submitPrompt(source);
+      }
+    }
+
+    function loadRecentChat(idx) {
+      const recents = [
+        "### Accounting Masterclass 15-20 Min\n- Target duration: 15–20 minutes.\n- Aim for approximately 2,200–2,700 spoken words.\n- Professional American-English voice.\n- Explain formulas clearly rather than reading symbols awkwardly.",
+        "### Executive Strategic Briefing\n[deliberate] Good afternoon. Over the past quarter, our operating margins improved by three hundred basis points. Execution remains paramount.",
+        "### Fish Speech S2-Pro Voice Cloning\n[calm] Voice cloning demonstration. This audio was generated with zero-shot acoustic conditioning from a reference audio file.",
+        "### Dual-AR Prosody & Breath Tuning\n[whisper] Listen closely. [pause] Punctuation marks directly control breath pauses, commas create slight lifts, and ellipses deliver contemplative cadences."
+      ];
+      const isCenter = !document.getElementById('empty-state').classList.contains('hidden');
+      const target = isCenter ? document.getElementById('center-composer-input') : document.getElementById('bottom-composer-input');
+      target.value = recents[idx] || recents[0];
+      handleInput(target);
+      target.focus();
+    }
+
+    // =========================================================================
+    // Core Synthesis & Chat Execution
+    // =========================================================================
+    let currentAbortController = null;
+
+    function cancelGeneration() {
+      if (currentAbortController) {
+        currentAbortController.abort();
+        currentAbortController = null;
+      }
+      state.isGenerating = false;
+    }
+
+    // Clean and normalize markdown, bullet symbols, and raw headings into smooth spoken prose
+    function sanitizeScriptForSpeech(raw) {
+      if (!raw) return "";
+      return raw
+        .replace(/^#{1,6}\s*(.*)$/gm, '$1.') // Convert headers to full spoken sentences with punctuation
+        .replace(/^[-*+]\s+/gm, '') // Strip bullet dashes
+        .replace(/^\d+\.\s+/gm, '') // Strip numbered list prefixes that break cadence
+        .replace(/\*{1,3}([^*]+)\*{1,3}/g, '$1') // Strip bold / italics
+        .replace(/_{1,3}([^_]+)_{1,3}/g, '$1')
+        .replace(/`([^`]+)`/g, '$1') // Strip inline code marks
+        .replace(/\n{2,}/g, '\n') // Collapse empty line runs
+        .trim();
+    }
+
+    async function submitPrompt(source) {
+      const input = source === 'center' 
+        ? document.getElementById('center-composer-input') 
+        : document.getElementById('bottom-composer-input');
+
+      const text = input.value.trim();
+      if (!text || state.isGenerating) return;
+
+      // Transition UI: Hide Empty State Centerpiece and reveal Bottom Composer Bar
+      document.getElementById('empty-state').classList.add('hidden');
+      const bottomWrapper = document.getElementById('bottom-composer-wrapper');
+      bottomWrapper.classList.remove('hidden');
+      bottomWrapper.style.display = 'block';
+
+      // Append User Message
+      appendUserMessage(text);
+      input.value = '';
+      input.style.height = 'auto';
+      updateStats();
+
+      state.isGenerating = true;
+
+      // Check if Long-Form mode (or long text > 400 chars)
+      const isLongForm = state.longFormMode || text.length > 400;
+
+      if (isLongForm) {
+        await executeLongFormSynthesis(text);
+      } else {
+        await executeStandardSynthesis(text);
+      }
+
+      state.isGenerating = false;
+      currentAbortController = null;
+    }
+
+    // Render User Message with Clean Scrolling & Optional Collapse for massive prompts
+    function appendUserMessage(text) {
+      const list = document.getElementById('messages-list');
+      const wrap = document.createElement('div');
+      wrap.className = 'flex justify-end';
+
+      const isMassive = text.length > 900;
+      const msgId = 'user-msg-' + Date.now();
+
+      wrap.innerHTML = `
+        <div class="max-w-[85%] rounded-2xl bg-lightHover dark:bg-darkHover px-5 py-3.5 text-lightText dark:text-darkText text-[14px] leading-relaxed whitespace-pre-wrap break-words border border-lightBorder dark:border-darkBorder shadow-sm">
+          <div id="${msgId}" class="${isMassive ? 'max-h-64 overflow-hidden relative' : ''}">
+            ${escapeHtml(text)}
+            ${isMassive ? '<div id="fade-' + msgId + '" class="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-lightHover dark:from-darkHover to-transparent pointer-events-none"></div>' : ''}
+          </div>
+          ${isMassive ? `
+            <div class="pt-2 text-right">
+              <button onclick="toggleExpandPrompt('${msgId}')" class="text-xs text-accentBlue hover:underline font-semibold">
+                Show full prompt
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      list.appendChild(wrap);
+      state.messages.push({ role: 'user', text });
+      scrollToBottom(true);
+    }
+
+    function toggleExpandPrompt(id) {
+      const el = document.getElementById(id);
+      const fade = document.getElementById('fade-' + id);
+      const btn = el.parentElement.querySelector('button');
+      if (el.classList.contains('max-h-64')) {
+        el.classList.remove('max-h-64');
+        if (fade) fade.classList.add('hidden');
+        btn.innerText = 'Collapse prompt';
+      } else {
+        el.classList.add('max-h-64');
+        if (fade) fade.classList.remove('hidden');
+        btn.innerText = 'Show full prompt';
+      }
+    }
+
+    // Standard short synthesis call
+    async function executeStandardSynthesis(text) {
+      if (state.engine === 'cloud' && !state.fishApiKey) {
+        openSettingsModal();
+        alert('Please enter your Fish Audio Cloud API Key in Settings to synthesize voice.');
+        return;
+      }
+
+      const assistantId = 'resp-' + Date.now();
+      appendAssistantLoading(assistantId, "Synthesizing with Fish Mic S2-Pro...");
+
+      currentAbortController = new AbortController();
+      const cleanText = sanitizeScriptForSpeech(text);
+      const estTokens = Math.min(Math.max(Math.round(cleanText.length * 2.8), 80), 380);
+
+      const endpoint = state.engine === 'local' ? 'http://127.0.0.1:8080/v1/tts' : '/v1/tts';
+      const headers = { 'Content-Type': 'application/json' };
+      if (state.engine === 'cloud' && state.fishApiKey) {
+        headers['Authorization'] = state.fishApiKey.startsWith('Bearer ') ? state.fishApiKey : `Bearer ${state.fishApiKey}`;
+      }
+
+      const payload = {
+        text: cleanText,
+        chunk_length: state.chunkSize || 240,
+        format: 'wav',
+        temperature: 0.7,
+        top_p: 0.7,
+        max_new_tokens: estTokens,
+        normalize: true,
+        references: []
+      };
+
+      if (state.voiceReferenceId) {
+        payload.reference_id = state.voiceReferenceId;
+      } else if (state.attachedVoiceBase64) {
+        payload.references.push({
+          audio: state.attachedVoiceBase64,
+          text: state.attachedVoiceTranscript || ""
+        });
+      }
+
+      const t0 = performance.now();
+      try {
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: headers,
+          body: JSON.stringify(payload),
+          signal: currentAbortController.signal
+        });
+
+        if (!resp.ok) {
+          const errBody = await resp.text();
+          throw new Error(`Server returned status ${resp.status}: ${errBody}`);
+        }
+
+        const blob = await resp.blob();
+        const audioUrl = URL.createObjectURL(blob);
+        const durationSec = Math.round((performance.now() - t0) / 1000);
+
+        renderAssistantAudioResult(assistantId, text, audioUrl, durationSec);
+
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          renderAssistantError(assistantId, "Synthesis cancelled by user.");
+        } else {
+          renderAssistantError(assistantId, err.message);
+        }
+      }
+    }
+
+    // 15–20 Minute Long-Form Audio Synthesizer & Stitcher
+    async function executeLongFormSynthesis(fullText) {
+      if (state.engine === 'cloud' && !state.fishApiKey) {
+        openSettingsModal();
+        alert('Please enter your Fish Audio Cloud API Key in Settings to synthesize voice.');
+        return;
+      }
+
+      const assistantId = 'resp-' + Date.now();
+      appendAssistantLoading(assistantId, "Preparing 15–20 minute speech pipeline...");
+
+      currentAbortController = new AbortController();
+      const cleanFullText = sanitizeScriptForSpeech(fullText);
+      const chunks = splitIntoAcousticChunks(cleanFullText, state.chunkSize || 240);
+      const totalChunks = chunks.length;
+      const audioBlobs = [];
+      const t0 = performance.now();
+
+      const endpoint = state.engine === 'local' ? 'http://127.0.0.1:8080/v1/tts' : '/v1/tts';
+      const headers = { 'Content-Type': 'application/json' };
+      if (state.engine === 'cloud' && state.fishApiKey) {
+        headers['Authorization'] = state.fishApiKey.startsWith('Bearer ') ? state.fishApiKey : `Bearer ${state.fishApiKey}`;
+      }
+
+      for (let i = 0; i < totalChunks; i++) {
+        if (!state.isGenerating) break; // Cancelled
+        const chunkText = chunks[i];
+        const progressPct = Math.round(((i + 1) / totalChunks) * 100);
+        updateProgressStatus(assistantId, `Synthesizing segment ${i + 1} of ${totalChunks} (${progressPct}%)...`, progressPct);
+
+        const estChunkTokens = Math.min(Math.max(Math.round(chunkText.length * 2.8), 70), 320);
+        const payload = {
+          text: chunkText,
+          chunk_length: state.chunkSize || 240,
+          format: 'wav',
+          temperature: 0.7,
+          top_p: 0.7,
+          max_new_tokens: estChunkTokens,
+          normalize: true,
+          references: []
+        };
+
+        if (state.voiceReferenceId) {
+          payload.reference_id = state.voiceReferenceId;
+        } else if (state.attachedVoiceBase64) {
+          payload.references.push({
+            audio: state.attachedVoiceBase64,
+            text: state.attachedVoiceTranscript || ""
+          });
+        }
+
+        try {
+          const resp = await fetch(endpoint, {
+            method: 'POST',
+            headers: headers,
+            body: JSON.stringify(payload),
+            signal: currentAbortController.signal
+          });
+          if (!resp.ok) {
+            const errTxt = await resp.text();
+            throw new Error(`Segment ${i + 1} failed (${resp.status}): ${errTxt}`);
+          }
+          const b = await resp.blob();
+          audioBlobs.push(b);
+        } catch (e) {
+          if (e.name === 'AbortError') {
+            console.log("Synthesis aborted by user");
+            break;
+          }
+          console.error("Chunk synthesis error:", e);
+        }
+      }
+          const b = await resp.blob();
+          audioBlobs.push(b);
+        } catch (e) {
+          if (e.name === 'AbortError') {
+            console.log("Synthesis aborted by user");
+            break;
+          }
+          console.error("Chunk synthesis error:", e);
+        }
+      }
+
+      if (audioBlobs.length === 0) {
+        renderAssistantError(assistantId, "Synthesis was cancelled or generated no audio.");
+        return;
+      }
+
+      updateProgressStatus(assistantId, "Stitching audio segments into master track...", 99);
+      const stitchedBlob = await stitchAudioBlobs(audioBlobs);
+      const audioUrl = URL.createObjectURL(stitchedBlob);
+      const durationSec = Math.round((performance.now() - t0) / 1000);
+
+      renderAssistantAudioResult(assistantId, fullText, audioUrl, durationSec, true);
+    }
+
+    // Split text cleanly along sentence punctuation into balanced speaking paragraphs
+    function splitIntoAcousticChunks(text, targetLen = 220) {
+      const rawSentences = text.match(/[^.!?]+[.!?]+(\s+|$)|[^.!?]+$/g) || [text];
+      const chunks = [];
+      let current = "";
+
+      for (let s of rawSentences) {
+        s = s.trim();
+        if (!s) continue;
+        if ((current + " " + s).length > targetLen && current.length > 50) {
+          chunks.push(current.trim());
+          current = s;
+        } else {
+          current = current ? current + " " + s : s;
+        }
+      }
+      if (current.trim()) chunks.push(current.trim());
+      return chunks.filter(c => c.length > 0);
+    }
+
+    // Stitch audio blobs seamlessly using Web Audio API
+    async function stitchAudioBlobs(blobs) {
+      if (blobs.length === 1) return blobs[0];
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const decodedBuffers = [];
+
+      for (const b of blobs) {
+        const arrayBuf = await b.arrayBuffer();
+        const audioBuf = await ctx.decodeAudioData(arrayBuf);
+        decodedBuffers.push(audioBuf);
+      }
+
+      const sampleRate = decodedBuffers[0].sampleRate;
+      const pauseSamples = Math.floor(sampleRate * 0.18); // 180ms breath pause
+
+      let totalSamples = 0;
+      decodedBuffers.forEach((buf, idx) => {
+        totalSamples += buf.length;
+        if (idx < decodedBuffers.length - 1) totalSamples += pauseSamples;
+      });
+
+      const masterBuf = ctx.createBuffer(1, totalSamples, sampleRate);
+      const masterChannel = masterBuf.getChannelData(0);
+
+      let offset = 0;
+      decodedBuffers.forEach((buf, idx) => {
+        const channel = buf.getChannelData(0);
+        masterChannel.set(channel, offset);
+        offset += buf.length;
+        if (idx < decodedBuffers.length - 1) {
+          offset += pauseSamples;
+        }
+      });
+
+      return audioBufferToWavBlob(masterBuf);
+    }
+
+    function audioBufferToWavBlob(buffer) {
+      const numChannels = 1;
+      const sampleRate = buffer.sampleRate;
+      const format = 1;
+      const bitDepth = 16;
+      const bytesPerSample = bitDepth / 8;
+      const blockAlign = numChannels * bytesPerSample;
+
+      const data = buffer.getChannelData(0);
+      const dataLength = data.length * bytesPerSample;
+      const bufferLength = 44 + dataLength;
+
+      const arrayBuffer = new ArrayBuffer(bufferLength);
+      const view = new DataView(arrayBuffer);
+
+      function writeString(view, offset, string) {
+        for (let i = 0; i < string.length; i++) {
+          view.setUint8(offset + i, string.charCodeAt(i));
+        }
+      }
+
+      writeString(view, 0, 'RIFF');
+      view.setUint32(4, 36 + dataLength, true);
+      writeString(view, 8, 'WAVE');
+      writeString(view, 12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, format, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * blockAlign, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, bitDepth, true);
+      writeString(view, 36, 'data');
+      view.setUint32(40, dataLength, true);
+
+      let offset = 44;
+      for (let i = 0; i < data.length; i++) {
+        const sample = Math.max(-1, Math.min(1, data[i]));
+        view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+        offset += 2;
+      }
+
+      return new Blob([view], { type: 'audio/wav' });
+    }
+
+    // Assistant rendering
+    function appendAssistantLoading(id, msg) {
+      const list = document.getElementById('messages-list');
+      const wrap = document.createElement('div');
+      wrap.id = id;
+      wrap.className = 'flex space-x-3 text-lightText dark:text-darkText';
+      wrap.innerHTML = `
+        <div class="w-7 h-7 rounded-xl bg-lightText dark:bg-darkText text-lightBg dark:text-darkBg flex items-center justify-center shrink-0 text-xs font-bold shadow-sm">
+          FM
+        </div>
+        <div class="flex-1 space-y-2">
+          <div class="flex items-center space-x-2">
+            <span class="text-xs font-semibold text-lightText dark:text-darkText">Fish Mic // S2-Pro</span>
+            <span class="text-[9px] text-lightMuted dark:text-darkMuted uppercase tracking-wider font-mono px-1.5 py-0.5 rounded bg-lightHover dark:bg-darkHover border border-lightBorder dark:border-darkBorder">Dual-AR</span>
+          </div>
+          <div class="status-text text-xs text-lightMuted dark:text-darkMuted flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+              <svg class="w-3.5 h-3.5 animate-spin text-accentBlue" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
+              <span class="status-msg">${escapeHtml(msg)}</span>
+            </div>
+            <button onclick="cancelGeneration()" class="text-[11px] text-red-500 hover:text-red-600 font-semibold px-2 py-0.5 rounded border border-red-500/20 hover:bg-red-500/10 transition-colors">
+              Stop
+            </button>
+          </div>
+          <div class="progress-bar-wrap w-full bg-lightHover dark:bg-darkHover rounded-full h-1 hidden overflow-hidden">
+            <div class="progress-bar bg-accentBlue h-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      `;
+      list.appendChild(wrap);
+      scrollToBottom();
+    }
+
+    function updateProgressStatus(id, msg, pct) {
+      const wrap = document.getElementById(id);
+      if (!wrap) return;
+      const msgEl = wrap.querySelector('.status-msg');
+      if (msgEl) msgEl.innerText = msg;
+      if (pct !== undefined) {
+        const barWrap = wrap.querySelector('.progress-bar-wrap');
+        const bar = wrap.querySelector('.progress-bar');
+        if (barWrap) barWrap.classList.remove('hidden');
+        if (bar) bar.style.width = `${pct}%`;
+      }
+      scrollToBottom();
+    }
+
+    function renderAssistantAudioResult(id, text, audioUrl, durationSec, isStitched = false) {
+      const wrap = document.getElementById(id);
+      if (!wrap) return;
+
+      wrap.innerHTML = `
+        <div class="w-7 h-7 rounded-xl bg-lightText dark:bg-darkText text-lightBg dark:text-darkBg flex items-center justify-center shrink-0 text-xs font-bold shadow-sm">
+          FM
+        </div>
+        <div class="flex-1 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+              <span class="text-xs font-semibold text-lightText dark:text-darkText">Fish Mic // Master Audio</span>
+              <span class="text-[9px] px-2 py-0.5 rounded-full bg-lightHover dark:bg-darkHover border border-lightBorder dark:border-darkBorder text-lightMuted dark:text-darkMuted font-mono">
+                ${isStitched ? 'Stitched Master' : 'Synthesized'}
+              </span>
+            </div>
+            <span class="text-xs text-lightMuted dark:text-darkMuted font-mono">${durationSec}s compute</span>
+          </div>
+
+          <!-- Audio Player Card -->
+          <div class="p-4 rounded-2xl bg-lightSurface dark:bg-darkSurface border border-lightBorder dark:border-darkBorder space-y-3 shadow-md">
+            <audio id="audio-${id}" src="${audioUrl}" class="hidden"></audio>
+            
+            <div class="flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <button onclick="toggleAudioPlayback('${id}')" id="play-btn-${id}" class="w-9 h-9 rounded-full bg-lightText dark:bg-darkText text-lightBg dark:text-darkBg flex items-center justify-center transition-transform hover:scale-105 active:scale-95 shadow">
+                  <svg id="play-icon-${id}" class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                  <svg id="pause-icon-${id}" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                </button>
+                <div class="text-xs font-mono text-lightText dark:text-darkText font-medium">
+                  <span id="time-curr-${id}">0:00</span> / <span id="time-dur-${id}">--:--</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button onclick="cycleSpeed('${id}')" id="speed-btn-${id}" class="text-[11px] font-mono px-2 py-1 rounded-lg bg-lightHover dark:bg-darkHover text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText border border-lightBorder dark:border-darkBorder">
+                  1x
+                </button>
+                <a href="${audioUrl}" download="fishmic_${Date.now()}.wav" class="p-2 rounded-lg text-lightMuted dark:text-darkMuted hover:text-lightText dark:hover:text-darkText hover:bg-lightHover dark:hover:bg-darkHover transition-colors" title="Download WAV">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                </a>
+              </div>
+            </div>
+
+            <!-- Waveform progress scrubber -->
+            <input 
+              type="range" 
+              id="scrub-${id}" 
+              min="0" 
+              max="100" 
+              value="0" 
+              class="w-full h-1 bg-lightHover dark:bg-darkHover rounded-lg appearance-none cursor-pointer accent-lightText dark:accent-darkText"
+              oninput="seekAudio('${id}', this.value)"
+            >
+          </div>
+        </div>
+      `;
+
+      initAudioEvents(id);
+      scrollToBottom();
+    }
+
+    function renderAssistantError(id, errMsg) {
+      const wrap = document.getElementById(id);
+      if (!wrap) return;
+      wrap.innerHTML = `
+        <div class="w-7 h-7 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-center shrink-0 text-xs font-bold text-red-500">!</div>
+        <div class="flex-1 space-y-1">
+          <div class="text-xs font-semibold text-red-500">Synthesis Error</div>
+          <div class="text-xs text-lightMuted dark:text-darkMuted">${escapeHtml(errMsg)}</div>
+        </div>
+      `;
+      scrollToBottom();
+    }
+
+    // Audio Playback Controls
+    function toggleAudioPlayback(id) {
+      const audio = document.getElementById(`audio-${id}`);
+      const playIcon = document.getElementById(`play-icon-${id}`);
+      const pauseIcon = document.getElementById(`pause-icon-${id}`);
+      if (audio.paused) {
+        audio.play();
+        playIcon.classList.add('hidden');
+        pauseIcon.classList.remove('hidden');
+      } else {
+        audio.pause();
+        playIcon.classList.remove('hidden');
+        pauseIcon.classList.add('hidden');
+      }
+    }
+
+    function initAudioEvents(id) {
+      const audio = document.getElementById(`audio-${id}`);
+      const scrub = document.getElementById(`scrub-${id}`);
+      const curr = document.getElementById(`time-curr-${id}`);
+      const dur = document.getElementById(`time-dur-${id}`);
+      const playIcon = document.getElementById(`play-icon-${id}`);
+      const pauseIcon = document.getElementById(`pause-icon-${id}`);
+
+      audio.addEventListener('loadedmetadata', () => {
+        dur.innerText = formatTime(audio.duration);
+      });
+
+      audio.addEventListener('timeupdate', () => {
+        curr.innerText = formatTime(audio.currentTime);
+        if (audio.duration) {
+          scrub.value = (audio.currentTime / audio.duration) * 100;
+        }
+      });
+
+      audio.addEventListener('ended', () => {
+        playIcon.classList.remove('hidden');
+        pauseIcon.classList.add('hidden');
+        scrub.value = 0;
+      });
+    }
+
+    function seekAudio(id, pct) {
+      const audio = document.getElementById(`audio-${id}`);
+      if (audio.duration) {
+        audio.currentTime = (pct / 100) * audio.duration;
+      }
+    }
+
+    function cycleSpeed(id) {
+      const audio = document.getElementById(`audio-${id}`);
+      const btn = document.getElementById(`speed-btn-${id}`);
+      const speeds = [1, 1.2, 1.5, 2];
+      let currentIdx = speeds.indexOf(audio.playbackRate);
+      if (currentIdx === -1) currentIdx = 0;
+      const nextSpeed = speeds[(currentIdx + 1) % speeds.length];
+      audio.playbackRate = nextSpeed;
+      btn.innerText = `${nextSpeed}x`;
+    }
+
+    function formatTime(sec) {
+      if (isNaN(sec)) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    // Scroll to bottom (Smart: does not interrupt if user scrolled up)
+    function scrollToBottom(force = false) {
+      const container = document.getElementById('chat-scroll-container');
+      if (!container) return;
+      const isNearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 200;
+      if (force || isNearBottom) {
+        container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+      }
+    }
+
+    // Gemini Polish Script Action
+    async function runGeminiPolish(source) {
+      const input = source === 'center'
+        ? document.getElementById('center-composer-input')
+        : document.getElementById('bottom-composer-input');
+
+      const text = input.value.trim();
+      if (!text) {
+        alert("Please paste your speech script first, then click Polish.");
+        return;
+      }
+
+      const btn = source === 'center' 
+        ? document.getElementById('polish-btn-center')
+        : document.getElementById('polish-btn-bottom');
+
+      const originalHtml = btn.innerHTML;
+      btn.innerHTML = `<span class="animate-spin text-indigo-500">✦</span><span>Polishing...</span>`;
+      btn.disabled = true;
+
+      try {
+        let polished = "";
+
+        // 1. Direct Gemini Call if key exists
+        if (state.geminiApiKey) {
+          const sysPrompt = "You are an executive speech director for Fish Mic (Fish Speech S2-Pro). Optimize the text for natural human vocal delivery: insert natural commas for breath pauses, em-dashes (—) for dramatic breaks, and subtle tags like [calm], [deliberate], or [pause] where appropriate. Output ONLY the polished script.";
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: `${sysPrompt}\n\n${text}` }] }] })
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            polished = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
+          }
+        }
+
+        // 2. Server assist endpoint fallback
+        if (!polished) {
+          try {
+            const resp = await fetch('/v1/gemini/assist', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ text, action: "polish", api_key: state.geminiApiKey })
+            });
+            const data = await resp.json();
+            if (data.success && data.result) polished = data.result;
+          } catch (_) {}
+        }
+
+        // 3. Rule-based prosody enhancer
+        if (!polished) {
+          polished = text
+            .replace(/\s+/g, ' ')
+            .replace(/\b(However|Furthermore|Moreover|In addition|Consequently|Therefore|Notably|Specifically|In fact)\b/gi, '$1,')
+            .replace(/,\s*,/g, ', ')
+            .replace(/([.!?])\s+([A-Z])/g, '$1\n\n$2');
+        }
+
+        input.value = polished;
+        handleInput(input);
+      } catch (e) {
+        console.error("Polish error:", e);
+      } finally {
+        btn.innerHTML = originalHtml;
+        btn.disabled = false;
+      }
+    }
+
+    // Dictation (Web Speech API)
+    function toggleDictation() {
+      if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+        alert("Speech dictation is not supported in this browser. Please use Chrome/Safari or paste text.");
+        return;
+      }
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const recognizer = new SpeechRecognition();
+      recognizer.lang = 'en-US';
+      recognizer.interimResults = false;
+
+      const isCenter = !document.getElementById('empty-state').classList.contains('hidden');
+      const target = isCenter ? document.getElementById('center-composer-input') : document.getElementById('bottom-composer-input');
+
+      recognizer.onstart = () => {
+        document.querySelectorAll('#mic-btn-center, #mic-btn-bottom').forEach(b => b.classList.add('text-red-500'));
+      };
+      recognizer.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        target.value = (target.value ? target.value + ' ' : '') + transcript;
+        handleInput(target);
+      };
+      recognizer.onend = () => {
+        document.querySelectorAll('#mic-btn-center, #mic-btn-bottom').forEach(b => b.classList.remove('text-red-500'));
+      };
+      recognizer.start();
+    }
+
+    // Modals
+    function openSettingsModal() { document.getElementById('settings-modal').classList.remove('hidden'); }
+    function closeSettingsModal() { document.getElementById('settings-modal').classList.add('hidden'); }
+    function saveSettings() {
+      state.engine = document.getElementById('engine-select').value;
+      state.fishApiKey = document.getElementById('fish-key-input').value.trim();
+      state.geminiApiKey = document.getElementById('gemini-key-input').value.trim();
+      state.chunkSize = parseInt(document.getElementById('chunk-size-input').value) || 240;
+
+      localStorage.setItem('fm_engine', state.engine);
+      localStorage.setItem('fm_fish_key', state.fishApiKey);
+      localStorage.setItem('fs_gemini_key', state.geminiApiKey);
+      localStorage.setItem('fs_chunk_size', state.chunkSize);
+
+      const engineBadge = document.getElementById('header-engine-badge');
+      if (engineBadge) {
+        engineBadge.innerText = state.engine === 'cloud' ? 'Cloud NVIDIA H100' : 'MPS Local';
+      }
+      closeSettingsModal();
+    }
+
+    function openVoiceModal() { document.getElementById('voice-modal').classList.remove('hidden'); }
+    function closeVoiceModal() { document.getElementById('voice-modal').classList.add('hidden'); }
+    function saveVoiceAttachment() {
+      const refId = document.getElementById('voice-ref-id-input').value.trim();
+      const fileInput = document.getElementById('voice-file-input');
+      const transcript = document.getElementById('voice-transcript-input').value.trim();
+
+      if (refId) {
+        state.voiceReferenceId = refId;
+        state.attachedVoiceBase64 = null;
+        state.attachedVoiceTranscript = '';
+        localStorage.setItem('fm_voice_ref_id', refId);
+        document.getElementById('voice-clone-badge').classList.remove('hidden');
+        const centerBadge = document.getElementById('center-voice-badge');
+        if (centerBadge) centerBadge.classList.remove('hidden');
+        closeVoiceModal();
+        return;
+      }
+
+      if (fileInput.files.length) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const b64 = e.target.result.split(',')[1];
+          state.attachedVoiceBase64 = b64;
+          state.attachedVoiceTranscript = transcript;
+          state.voiceReferenceId = '';
+          localStorage.removeItem('fm_voice_ref_id');
+          localStorage.setItem('fs_ref_transcript', transcript);
+          document.getElementById('voice-clone-badge').classList.remove('hidden');
+          const centerBadge = document.getElementById('center-voice-badge');
+          if (centerBadge) centerBadge.classList.remove('hidden');
+          closeVoiceModal();
+        };
+        reader.readAsDataURL(fileInput.files[0]);
+        return;
+      }
+
+      alert("Please provide either a Voice Reference ID (from fish.audio/models) or upload an audio sample.");
+    }
+    function removeAttachedVoice() {
+      state.attachedVoiceBase64 = null;
+      state.attachedVoiceTranscript = '';
+      state.voiceReferenceId = '';
+      localStorage.removeItem('fm_voice_ref_id');
+      const refInput = document.getElementById('voice-ref-id-input');
+      if (refInput) refInput.value = '';
+      document.getElementById('voice-clone-badge').classList.add('hidden');
+      const centerBadge = document.getElementById('center-voice-badge');
+      if (centerBadge) centerBadge.classList.add('hidden');
+    }
+
+    function openGuideModal() { document.getElementById('guide-modal').classList.remove('hidden'); }
+    function closeGuideModal() { document.getElementById('guide-modal').classList.add('hidden'); }
+
+    function escapeHtml(t) {
+      return (t || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+  </script>
+</body>
+</html>

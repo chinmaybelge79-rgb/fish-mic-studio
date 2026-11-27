@@ -1,0 +1,10 @@
+{
+  "name": "fish-mic-web",
+  "version": "1.0.0",
+  "description": "Fish Mic // Executive Voice Studio powered by Fish Audio S2-Pro & Gemini",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx serve public -l 3000"
+  }
+}
