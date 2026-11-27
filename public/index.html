@@ -78,6 +78,20 @@
     #sidebar {
       transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     }
+
+    /* Dynamic Waveform Visualizer for Active Synthesis */
+    @keyframes eqWave {
+      0%, 100% { height: 4px; opacity: 0.35; }
+      50% { height: 22px; opacity: 1; }
+    }
+    .wave-bar-1 { animation: eqWave 0.8s ease-in-out infinite 0.1s; }
+    .wave-bar-2 { animation: eqWave 0.65s ease-in-out infinite 0.3s; }
+    .wave-bar-3 { animation: eqWave 0.9s ease-in-out infinite 0.05s; }
+    .wave-bar-4 { animation: eqWave 0.7s ease-in-out infinite 0.4s; }
+    .wave-bar-5 { animation: eqWave 1.05s ease-in-out infinite 0.2s; }
+    .wave-bar-6 { animation: eqWave 0.75s ease-in-out infinite 0.5s; }
+    .wave-bar-7 { animation: eqWave 0.85s ease-in-out infinite 0.15s; }
+    .wave-bar-8 { animation: eqWave 0.6s ease-in-out infinite 0.35; }
   </style>
 </head>
 <body class="bg-lightBg dark:bg-darkBg text-lightText dark:text-darkText font-sans h-screen w-screen overflow-hidden flex antialiased select-none transition-colors duration-200">
@@ -196,6 +210,15 @@
           <span class="text-[10px] font-mono text-lightMuted dark:text-darkMuted px-2 py-0.5 rounded bg-lightHover dark:bg-darkHover border border-lightBorder dark:border-darkBorder">S2-Pro // 4B Dual-AR</span>
           <span id="header-engine-badge" class="text-[10px] font-mono text-accentEmerald px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 font-medium">Cloud NVIDIA H100</span>
         </span>
+
+        <!-- Live Generation Activity Indicator -->
+        <div id="header-status-indicator" class="hidden items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono font-medium bg-blue-500/10 text-accentBlue border border-blue-500/20 shadow-sm animate-pulse">
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-accentBlue opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-accentBlue"></span>
+          </span>
+          <span id="header-status-text">GENERATING AUDIO...</span>
+        </div>
       </div>
 
       <!-- Top Right Controls -->
@@ -507,6 +530,13 @@
             </a>
           </div>
           <input type="password" id="fish-key-input" placeholder="fa_live_... or Bearer token" class="w-full bg-lightBg dark:bg-darkBg border border-lightBorder dark:border-darkBorder rounded-xl px-3 py-2 text-lightText dark:text-darkText placeholder-lightMuted/50 focus:outline-none focus:border-lightText dark:focus:border-darkText font-mono text-xs">
+          <div class="flex items-center gap-2 mt-2">
+            <button type="button" onclick="testFishApiKey()" id="test-key-btn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-lightHover dark:bg-darkHover hover:bg-lightText hover:text-lightBg dark:hover:bg-darkText dark:hover:text-darkBg border border-lightBorder dark:border-darkBorder transition-all flex items-center gap-1.5 shrink-0">
+              <svg class="w-3.5 h-3.5 text-accentBlue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span>Test Key Connection</span>
+            </button>
+            <div id="key-test-feedback" class="text-xs truncate flex-1 font-mono"></div>
+          </div>
           <p class="text-[11px] text-lightMuted dark:text-darkMuted mt-1">Required for Fish Audio Cloud API. Stored securely in your browser's localStorage.</p>
         </div>
 
@@ -587,13 +617,83 @@
   <!-- JAVASCRIPT APPLICATION CORE -->
   <!-- ========================================================================= -->
   <script>
+    // =========================================================================
+    // IndexedDB Persistent Storage for Sessions & Audio Blobs
+    // =========================================================================
+    const DB_NAME = 'FishMicStudioDB';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'sessions';
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbSaveSession(sess) {
+      if (!sess || !sess.id) return;
+      try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(sess);
+        return new Promise(resolve => tx.oncomplete = resolve);
+      } catch (e) {
+        console.error("IndexedDB save failed:", e);
+      }
+    }
+
+    async function dbGetSession(id) {
+      if (!id) return null;
+      try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get(id);
+        return new Promise(resolve => {
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function dbDeleteSession(id) {
+      if (!id) return;
+      try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        return new Promise(resolve => tx.oncomplete = resolve);
+      } catch (e) {
+        console.error("IndexedDB delete failed:", e);
+      }
+    }
+
+    async function dbClearAllSessions() {
+      try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).clear();
+        return new Promise(resolve => tx.oncomplete = resolve);
+      } catch (e) {}
+    }
+
     // State management
     const state = {
-      theme: localStorage.getItem('fm_theme') || 'light', // Default to Light Mode (White Major, Black Minor)
+      theme: localStorage.getItem('fm_theme') || 'light', // Default to Light Mode
       engine: localStorage.getItem('fm_engine') || 'cloud', // 'cloud' (Fish Audio Cloud) or 'local'
-      fishApiKey: localStorage.getItem('fm_fish_key') || '',
+      fishApiKey: (localStorage.getItem('fm_fish_key') || '').trim().replace(/^["']|["']$/g, ''),
       voiceReferenceId: localStorage.getItem('fm_voice_ref_id') || '',
-      currentSessionId: null,
+      currentSessionId: localStorage.getItem('fm_active_session_id') || null,
+      activeSession: null,
       sessions: JSON.parse(localStorage.getItem('fm_sessions') || 'null') || [
         {
           id: 's-1',
@@ -653,7 +753,7 @@
     }
 
     // Load initial configuration
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
       applyTheme(state.theme);
       if (document.getElementById('engine-select')) document.getElementById('engine-select').value = state.engine;
       if (document.getElementById('fish-key-input')) document.getElementById('fish-key-input').value = state.fishApiKey;
@@ -662,7 +762,8 @@
       if (document.getElementById('chunk-size-input')) document.getElementById('chunk-size-input').value = state.chunkSize;
       
       if (state.voiceReferenceId) {
-        document.getElementById('voice-clone-badge').classList.remove('hidden');
+        const badge = document.getElementById('voice-clone-badge');
+        if (badge) badge.classList.remove('hidden');
         const centerBadge = document.getElementById('center-voice-badge');
         if (centerBadge) centerBadge.classList.remove('hidden');
       }
@@ -671,19 +772,67 @@
 
       // Auto-detect scroll position to toggle the jump-to-bottom button
       const scrollContainer = document.getElementById('chat-scroll-container');
-      scrollContainer.addEventListener('scroll', () => {
-        const btn = document.getElementById('scroll-bottom-btn');
-        const isFarUp = scrollContainer.scrollHeight - scrollContainer.scrollTop - scrollContainer.clientHeight > 250;
-        if (isFarUp && state.messages.length > 0) {
-          btn.classList.remove('hidden');
-        } else {
-          btn.classList.add('hidden');
-        }
-      });
+      if (scrollContainer) {
+        scrollContainer.addEventListener('scroll', () => {
+          const btn = document.getElementById('scroll-bottom-btn');
+          const isFarUp = scrollContainer.scrollHeight - scrollContainer.scrollTop - scrollContainer.clientHeight > 250;
+          if (isFarUp && state.messages.length > 0) {
+            btn.classList.remove('hidden');
+          } else {
+            btn.classList.add('hidden');
+          }
+        });
+      }
+
+      // Restore active session across page refresh
+      await restoreActiveSessionOnLoad();
     });
 
     // =========================================================================
-    // History & Session Management (Delete single or clear all)
+    // Fish Audio API Key Testing & Validation
+    // =========================================================================
+    async function testFishApiKey() {
+      const input = document.getElementById('fish-key-input');
+      const feedback = document.getElementById('key-test-feedback');
+      const btn = document.getElementById('test-key-btn');
+      let rawKey = input.value.trim().replace(/^["']|["']$/g, '').trim();
+
+      if (!rawKey) {
+        feedback.innerHTML = '<span class="text-amber-500 font-semibold">⚠️ Please paste your API key first.</span>';
+        return;
+      }
+
+      btn.disabled = true;
+      const originalText = btn.innerHTML;
+      btn.innerHTML = `<svg class="w-3.5 h-3.5 animate-spin text-accentBlue" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg><span>Verifying...</span>`;
+      feedback.innerHTML = '<span class="text-lightMuted dark:text-darkMuted">Connecting to Fish Audio Cloud...</span>';
+
+      try {
+        const res = await fetch('/v1/wallet', {
+          headers: {
+            'Authorization': rawKey.startsWith('Bearer ') ? rawKey : `Bearer ${rawKey}`
+          }
+        });
+        const data = await res.json();
+
+        if (res.ok && data.ok) {
+          state.fishApiKey = rawKey;
+          localStorage.setItem('fm_fish_key', rawKey);
+          feedback.innerHTML = `<span class="text-emerald-500 font-semibold">✓ Connected! Balance: ${data.balance} credits</span>`;
+        } else {
+          const errMsg = data.error || (data.status === 401 ? 'Invalid Token / Key' : 'Connection failed');
+          feedback.innerHTML = `<span class="text-red-500 font-semibold">✕ ${escapeHtml(errMsg)}</span>`;
+        }
+      } catch (err) {
+        feedback.innerHTML = `<span class="text-red-500 font-semibold">✕ Network error: ${escapeHtml(err.message)}</span>`;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+      }
+    }
+
+    // =========================================================================
+    // History & Session Management (Delete single or clear all, IndexedDB backed)
     // =========================================================================
     function renderRecentsList() {
       const container = document.getElementById('recents-list');
@@ -713,8 +862,9 @@
       }).join('');
     }
 
-    function deleteSession(e, id) {
+    async function deleteSession(e, id) {
       if (e) e.stopPropagation();
+      await dbDeleteSession(id);
       state.sessions = state.sessions.filter(s => s.id !== id);
       localStorage.setItem('fm_sessions', JSON.stringify(state.sessions));
       renderRecentsList();
@@ -724,25 +874,107 @@
       }
     }
 
-    function clearAllHistory() {
+    async function clearAllHistory() {
       if (!confirm("Are you sure you want to delete all historical sessions?")) return;
+      await dbClearAllSessions();
       state.sessions = [];
       localStorage.setItem('fm_sessions', JSON.stringify([]));
       renderRecentsList();
       startNewChat();
     }
 
-    function loadSession(id) {
-      const s = state.sessions.find(x => x.id === id);
-      if (!s) return;
-      state.currentSessionId = id;
-      renderRecentsList();
+    async function loadSession(id) {
+      const sess = await dbGetSession(id);
+      if (sess && sess.messages && sess.messages.length > 0) {
+        state.activeSession = sess;
+        state.currentSessionId = sess.id;
+        state.messages = [];
+        localStorage.setItem('fm_active_session_id', sess.id);
 
-      const isCenter = !document.getElementById('empty-state').classList.contains('hidden');
-      const target = isCenter ? document.getElementById('center-composer-input') : document.getElementById('bottom-composer-input');
-      target.value = s.text;
-      handleInput(target);
-      target.focus();
+        document.getElementById('empty-state').classList.add('hidden');
+        const bottomWrapper = document.getElementById('bottom-composer-wrapper');
+        bottomWrapper.classList.remove('hidden');
+        bottomWrapper.style.display = 'block';
+
+        const list = document.getElementById('messages-list');
+        list.innerHTML = '';
+        for (let i = 0; i < sess.messages.length; i++) {
+          const msg = sess.messages[i];
+          if (msg.role === 'user') {
+            appendUserMessage(msg.text, false);
+          } else if (msg.role === 'assistant') {
+            const assistantId = 'resp-restored-' + i;
+            let audioUrl = msg.audioBlob ? URL.createObjectURL(msg.audioBlob) : '';
+            renderAssistantAudioResult(assistantId, msg.text, audioUrl, msg.durationSec || 0, msg.isStitched || false, false);
+          }
+        }
+        renderRecentsList();
+        scrollToBottom(true);
+      } else {
+        // Fallback for preset or text-only sessions
+        const s = state.sessions.find(x => x.id === id);
+        if (!s) return;
+        state.currentSessionId = id;
+        renderRecentsList();
+
+        const isCenter = !document.getElementById('empty-state').classList.contains('hidden');
+        const target = isCenter ? document.getElementById('center-composer-input') : document.getElementById('bottom-composer-input');
+        target.value = s.text;
+        handleInput(target);
+        target.focus();
+      }
+    }
+
+    async function restoreActiveSessionOnLoad() {
+      const activeId = localStorage.getItem('fm_active_session_id');
+      if (!activeId) return;
+
+      const sess = await dbGetSession(activeId);
+      if (!sess || !sess.messages || sess.messages.length === 0) return;
+
+      state.activeSession = sess;
+      state.currentSessionId = sess.id;
+      state.messages = [];
+
+      // Hide empty state and show bottom composer
+      document.getElementById('empty-state').classList.add('hidden');
+      const bottomWrapper = document.getElementById('bottom-composer-wrapper');
+      bottomWrapper.classList.remove('hidden');
+      bottomWrapper.style.display = 'block';
+
+      const list = document.getElementById('messages-list');
+      list.innerHTML = '';
+
+      for (let i = 0; i < sess.messages.length; i++) {
+        const msg = sess.messages[i];
+        if (msg.role === 'user') {
+          appendUserMessage(msg.text, false);
+        } else if (msg.role === 'assistant') {
+          const assistantId = 'resp-restored-' + i;
+          let audioUrl = msg.audioBlob ? URL.createObjectURL(msg.audioBlob) : '';
+          renderAssistantAudioResult(assistantId, msg.text, audioUrl, msg.durationSec || 0, msg.isStitched || false, false);
+        }
+      }
+      renderRecentsList();
+      scrollToBottom(true);
+    }
+
+    function syncSessionToRecents(sess) {
+      if (!sess || !sess.id) return;
+      const idx = state.sessions.findIndex(s => s.id === sess.id);
+      const summary = {
+        id: sess.id,
+        title: sess.title || 'Speech Session',
+        text: (sess.messages && sess.messages[0] ? sess.messages[0].text : ''),
+        timestamp: sess.timestamp || Date.now()
+      };
+      if (idx !== -1) {
+        state.sessions[idx] = summary;
+      } else {
+        state.sessions.unshift(summary);
+      }
+      localStorage.setItem('fm_sessions', JSON.stringify(state.sessions));
+      renderRecentsList();
     }
 
     function loadRecentChat(idx) {
@@ -760,12 +992,11 @@
       target.focus();
     }
 
-    // Sidebar Toggle
+    // Toggle Sidebar
     function toggleSidebar() {
       state.sidebarOpen = !state.sidebarOpen;
       const sidebar = document.getElementById('sidebar');
       const openBtn = document.getElementById('sidebar-open-btn');
-      
       if (state.sidebarOpen) {
         sidebar.classList.remove('-ml-[260px]');
         openBtn.classList.add('hidden');
@@ -775,27 +1006,32 @@
       }
     }
 
-    // Long-Form Mode Toggle (15–20 minutes)
+    // Toggle Long-Form Engine Mode
     function toggleLongFormMode() {
       state.longFormMode = !state.longFormMode;
-      const dot = document.getElementById('longform-indicator-dot');
       const pill = document.getElementById('long-form-pill');
+      const dot = document.getElementById('longform-indicator-dot');
       const sidebarStatus = document.getElementById('sidebar-longform-status');
 
       if (state.longFormMode) {
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-sm';
-        pill.classList.add('border-emerald-500/50', 'text-emerald-500');
-        sidebarStatus.innerText = 'Active';
-        sidebarStatus.className = 'text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 font-semibold';
+        pill.classList.add('border-accentEmerald', 'text-accentEmerald');
+        dot.classList.replace('bg-lightMuted', 'bg-accentEmerald');
+        dot.classList.replace('dark:bg-darkMuted', 'bg-accentEmerald');
+        if (sidebarStatus) {
+          sidebarStatus.innerText = 'Active';
+          sidebarStatus.classList.add('text-accentEmerald', 'border-accentEmerald/40');
+        }
       } else {
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-lightMuted dark:bg-darkMuted';
-        pill.classList.remove('border-emerald-500/50', 'text-emerald-500');
-        sidebarStatus.innerText = 'Off';
-        sidebarStatus.className = 'text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-lightHover dark:bg-darkHover border border-lightBorder dark:border-darkBorder font-semibold';
+        pill.classList.remove('border-accentEmerald', 'text-accentEmerald');
+        dot.classList.replace('bg-accentEmerald', 'bg-lightMuted');
+        if (sidebarStatus) {
+          sidebarStatus.innerText = 'Off';
+          sidebarStatus.classList.remove('text-accentEmerald', 'border-accentEmerald/40');
+        }
       }
+      updateStats();
     }
 
-    // Start New Chat Session
     function startNewChat() {
       document.getElementById('messages-list').innerHTML = '';
       document.getElementById('empty-state').classList.remove('hidden');
@@ -803,7 +1039,9 @@
       bottomWrapper.classList.add('hidden');
       bottomWrapper.style.display = 'none';
       state.messages = [];
+      state.activeSession = null;
       state.currentSessionId = null;
+      localStorage.removeItem('fm_active_session_id');
       renderRecentsList();
       const center = document.getElementById('center-composer-input');
       const bottom = document.getElementById('bottom-composer-input');
@@ -823,64 +1061,92 @@
     // Core Synthesis & Chat Execution
     // =========================================================================
     let currentAbortController = null;
+    let generationTimerInterval = null;
+
+    function setGenerationIndicator(isGenerating, text = "GENERATING AUDIO...") {
+      state.isGenerating = isGenerating;
+      const headerIndicator = document.getElementById('header-status-indicator');
+      const headerText = document.getElementById('header-status-text');
+      if (headerIndicator) {
+        if (isGenerating) {
+          headerIndicator.classList.remove('hidden');
+          headerIndicator.classList.add('flex');
+          if (headerText) headerText.innerText = text;
+        } else {
+          headerIndicator.classList.add('hidden');
+          headerIndicator.classList.remove('flex');
+        }
+      }
+    }
 
     function cancelGeneration() {
       if (currentAbortController) {
         currentAbortController.abort();
-        currentAbortController = null;
       }
-      state.isGenerating = false;
+      if (generationTimerInterval) {
+        clearInterval(generationTimerInterval);
+        generationTimerInterval = null;
+      }
+      setGenerationIndicator(false);
     }
 
-    // Clean and normalize markdown, bullet symbols, and raw headings into smooth spoken prose
-    function sanitizeScriptForSpeech(raw) {
-      if (!raw) return "";
-      return raw
-        .replace(/^#{1,6}\s*(.*)$/gm, '$1.') // Convert headers to full spoken sentences with punctuation
-        .replace(/^[-*+]\s+/gm, '') // Strip bullet dashes
-        .replace(/^\d+\.\s+/gm, '') // Strip numbered list prefixes that break cadence
-        .replace(/\*{1,3}([^*]+)\*{1,3}/g, '$1') // Strip bold / italics
-        .replace(/_{1,3}([^_]+)_{1,3}/g, '$1')
-        .replace(/`([^`]+)`/g, '$1') // Strip inline code marks
-        .replace(/\n{2,}/g, '\n') // Collapse empty line runs
-        .trim();
+    function handleKeyDown(e, source) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        submitPrompt(source);
+      }
+    }
+
+    function handleInput(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 200) + 'px';
+      updateStats();
+    }
+
+    function updateStats() {
+      const isCenter = !document.getElementById('empty-state').classList.contains('hidden');
+      const input = isCenter ? document.getElementById('center-composer-input') : document.getElementById('bottom-composer-input');
+      const text = input ? input.value : '';
+      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+      
+      const speakingRate = 140; // words per min
+      const estSeconds = Math.round((words / speakingRate) * 60);
+      const estMin = (estSeconds / 60).toFixed(1);
+
+      const target = isCenter ? document.getElementById('center-stats') : document.getElementById('bottom-stats');
+      if (target) {
+        if (words > 0) {
+          target.innerText = `${words} words (~${estMin}m)`;
+          target.classList.remove('hidden');
+        } else {
+          target.classList.add('hidden');
+        }
+      }
     }
 
     async function submitPrompt(source) {
+      if (state.isGenerating) return;
+
       const input = source === 'center' 
-        ? document.getElementById('center-composer-input') 
+        ? document.getElementById('center-composer-input')
         : document.getElementById('bottom-composer-input');
 
       const text = input.value.trim();
-      if (!text || state.isGenerating) return;
+      if (!text) return;
 
-      // Transition UI: Hide Empty State Centerpiece and reveal Bottom Composer Bar
+      // Switch view: Hide empty state and show bottom omnibox
       document.getElementById('empty-state').classList.add('hidden');
       const bottomWrapper = document.getElementById('bottom-composer-wrapper');
       bottomWrapper.classList.remove('hidden');
       bottomWrapper.style.display = 'block';
 
-      // Append User Message
-      appendUserMessage(text);
-
-      // Save session to persistent history
-      const title = text.replace(/^#+\s*/, '').replace(/\n.*$/s, '').substring(0, 36).trim() || "Voice Session";
-      const newSession = {
-        id: 's-' + Date.now(),
-        title: title,
-        text: text,
-        timestamp: Date.now()
-      };
-      state.sessions = [newSession, ...state.sessions.filter(s => s.text !== text)].slice(0, 30);
-      localStorage.setItem('fm_sessions', JSON.stringify(state.sessions));
-      state.currentSessionId = newSession.id;
-      renderRecentsList();
+      appendUserMessage(text, true);
 
       input.value = '';
       input.style.height = 'auto';
       updateStats();
 
-      state.isGenerating = true;
+      setGenerationIndicator(true, "CONNECTING TO FISH AUDIO...");
 
       // Check if Long-Form mode (or long text > 400 chars)
       const isLongForm = state.longFormMode || text.length > 400;
@@ -891,12 +1157,12 @@
         await executeStandardSynthesis(text);
       }
 
-      state.isGenerating = false;
+      setGenerationIndicator(false);
       currentAbortController = null;
     }
 
     // Render User Message with Clean Scrolling & Optional Collapse for massive prompts
-    function appendUserMessage(text) {
+    function appendUserMessage(text, saveToDB = true) {
       const list = document.getElementById('messages-list');
       const wrap = document.createElement('div');
       wrap.className = 'flex justify-end';
@@ -922,6 +1188,25 @@
 
       list.appendChild(wrap);
       state.messages.push({ role: 'user', text });
+
+      if (saveToDB) {
+        if (!state.activeSession) {
+          const firstLine = text.split('\n')[0].replace(/^[#*\s-]+/, '').trim();
+          const title = firstLine.slice(0, 36) + (firstLine.length > 36 ? '...' : '') || 'Speech Session';
+          state.activeSession = {
+            id: 'sess-' + Date.now(),
+            title: title,
+            timestamp: Date.now(),
+            messages: []
+          };
+          state.currentSessionId = state.activeSession.id;
+          localStorage.setItem('fm_active_session_id', state.activeSession.id);
+        }
+        state.activeSession.messages.push({ role: 'user', text, timestamp: Date.now() });
+        dbSaveSession(state.activeSession);
+        syncSessionToRecents(state.activeSession);
+      }
+
       scrollToBottom(true);
     }
 
@@ -942,47 +1227,44 @@
 
     // Standard short synthesis call
     async function executeStandardSynthesis(text) {
-      if (state.engine === 'cloud' && !state.fishApiKey) {
+      const cleanKey = state.fishApiKey.trim().replace(/^["']|["']$/g, '');
+      if (state.engine === 'cloud' && !cleanKey) {
         openSettingsModal();
         alert('Please enter your Fish Audio Cloud API Key in Settings to synthesize voice.');
         return;
       }
 
       const assistantId = 'resp-' + Date.now();
-      appendAssistantLoading(assistantId, "Synthesizing with Fish Mic S2-Pro...");
+      appendAssistantLoading(assistantId, "Connecting to Fish Audio Cloud (NVIDIA H100)...");
 
       currentAbortController = new AbortController();
       const cleanText = sanitizeScriptForSpeech(text);
-      const estTokens = Math.min(Math.max(Math.round(cleanText.length * 2.8), 80), 380);
 
       const endpoint = state.engine === 'local' ? 'http://127.0.0.1:8080/v1/tts' : '/v1/tts';
       const headers = { 'Content-Type': 'application/json' };
-      if (state.engine === 'cloud' && state.fishApiKey) {
-        headers['Authorization'] = state.fishApiKey.startsWith('Bearer ') ? state.fishApiKey : `Bearer ${state.fishApiKey}`;
+      if (state.engine === 'cloud' && cleanKey) {
+        headers['Authorization'] = cleanKey.startsWith('Bearer ') ? cleanKey : `Bearer ${cleanKey}`;
       }
 
+      // Payload strictly matching Fish Audio Cloud API specifications
       const payload = {
         text: cleanText,
-        chunk_length: state.chunkSize || 240,
-        format: 'wav',
-        temperature: 0.7,
-        top_p: 0.7,
-        max_new_tokens: estTokens,
-        normalize: true,
-        references: []
+        format: 'wav'
       };
 
       if (state.voiceReferenceId) {
         payload.reference_id = state.voiceReferenceId;
       } else if (state.attachedVoiceBase64) {
-        payload.references.push({
+        payload.references = [{
           audio: state.attachedVoiceBase64,
           text: state.attachedVoiceTranscript || ""
-        });
+        }];
       }
 
       const t0 = performance.now();
       try {
+        updateProgressStatus(assistantId, "Synthesizing neural acoustic tokens...", 50);
+
         const resp = await fetch(endpoint, {
           method: 'POST',
           headers: headers,
@@ -991,15 +1273,25 @@
         });
 
         if (!resp.ok) {
-          const errBody = await resp.text();
-          throw new Error(`Server returned status ${resp.status}: ${errBody}`);
+          const errData = await resp.json().catch(() => null);
+          const errMsg = (errData && errData.error) || (await resp.text().catch(() => '')) || `HTTP ${resp.status}`;
+          
+          if (resp.status === 401) {
+            throw new Error(`Fish Audio API Key Rejected (401 Unauthorized): ${errMsg}. Please click Settings to verify your API key.`);
+          } else if (resp.status === 402) {
+            throw new Error(`Insufficient Balance (402 Payment Required): ${errMsg}. Please recharge your Fish Audio credits.`);
+          } else {
+            throw new Error(`Synthesis Failed (${resp.status}): ${errMsg}`);
+          }
         }
+
+        updateProgressStatus(assistantId, "Rendering lossless master audio...", 95);
 
         const blob = await resp.blob();
         const audioUrl = URL.createObjectURL(blob);
         const durationSec = Math.round((performance.now() - t0) / 1000);
 
-        renderAssistantAudioResult(assistantId, text, audioUrl, durationSec);
+        renderAssistantAudioResult(assistantId, text, audioUrl, durationSec, false, true, blob);
 
       } catch (err) {
         if (err.name === 'AbortError') {
@@ -1012,14 +1304,15 @@
 
     // 15–20 Minute Long-Form Audio Synthesizer & Stitcher
     async function executeLongFormSynthesis(fullText) {
-      if (state.engine === 'cloud' && !state.fishApiKey) {
+      const cleanKey = state.fishApiKey.trim().replace(/^["']|["']$/g, '');
+      if (state.engine === 'cloud' && !cleanKey) {
         openSettingsModal();
         alert('Please enter your Fish Audio Cloud API Key in Settings to synthesize voice.');
         return;
       }
 
       const assistantId = 'resp-' + Date.now();
-      appendAssistantLoading(assistantId, "Preparing 15–20 minute speech pipeline...");
+      appendAssistantLoading(assistantId, "Preparing multi-segment speech pipeline...");
 
       currentAbortController = new AbortController();
       const cleanFullText = sanitizeScriptForSpeech(fullText);
@@ -1030,8 +1323,8 @@
 
       const endpoint = state.engine === 'local' ? 'http://127.0.0.1:8080/v1/tts' : '/v1/tts';
       const headers = { 'Content-Type': 'application/json' };
-      if (state.engine === 'cloud' && state.fishApiKey) {
-        headers['Authorization'] = state.fishApiKey.startsWith('Bearer ') ? state.fishApiKey : `Bearer ${state.fishApiKey}`;
+      if (state.engine === 'cloud' && cleanKey) {
+        headers['Authorization'] = cleanKey.startsWith('Bearer ') ? cleanKey : `Bearer ${cleanKey}`;
       }
 
       for (let i = 0; i < totalChunks; i++) {
@@ -1040,25 +1333,18 @@
         const progressPct = Math.round(((i + 1) / totalChunks) * 100);
         updateProgressStatus(assistantId, `Synthesizing segment ${i + 1} of ${totalChunks} (${progressPct}%)...`, progressPct);
 
-        const estChunkTokens = Math.min(Math.max(Math.round(chunkText.length * 2.8), 70), 320);
         const payload = {
           text: chunkText,
-          chunk_length: state.chunkSize || 240,
-          format: 'wav',
-          temperature: 0.7,
-          top_p: 0.7,
-          max_new_tokens: estChunkTokens,
-          normalize: true,
-          references: []
+          format: 'wav'
         };
 
         if (state.voiceReferenceId) {
           payload.reference_id = state.voiceReferenceId;
         } else if (state.attachedVoiceBase64) {
-          payload.references.push({
+          payload.references = [{
             audio: state.attachedVoiceBase64,
             text: state.attachedVoiceTranscript || ""
-          });
+          }];
         }
 
         try {
@@ -1069,7 +1355,8 @@
             signal: currentAbortController.signal
           });
           if (!resp.ok) {
-            const errTxt = await resp.text();
+            const errData = await resp.json().catch(() => null);
+            const errTxt = (errData && errData.error) || (await resp.text().catch(() => '')) || `HTTP ${resp.status}`;
             throw new Error(`Segment ${i + 1} failed (${resp.status}): ${errTxt}`);
           }
           const b = await resp.blob();
@@ -1080,6 +1367,8 @@
             break;
           }
           console.error("Chunk synthesis error:", e);
+          renderAssistantError(assistantId, e.message);
+          return;
         }
       }
 
@@ -1093,7 +1382,7 @@
       const audioUrl = URL.createObjectURL(stitchedBlob);
       const durationSec = Math.round((performance.now() - t0) / 1000);
 
-      renderAssistantAudioResult(assistantId, fullText, audioUrl, durationSec, true);
+      renderAssistantAudioResult(assistantId, fullText, audioUrl, durationSec, true, true, stitchedBlob);
     }
 
     // Split text cleanly along sentence punctuation into balanced speaking paragraphs
@@ -1198,36 +1487,74 @@
       return new Blob([view], { type: 'audio/wav' });
     }
 
-    // Assistant rendering
+    // Assistant rendering with Dynamic Waveform Equalizer & Live Elapsed Timer
     function appendAssistantLoading(id, msg) {
+      if (generationTimerInterval) {
+        clearInterval(generationTimerInterval);
+        generationTimerInterval = null;
+      }
+
       const list = document.getElementById('messages-list');
       const wrap = document.createElement('div');
       wrap.id = id;
       wrap.className = 'flex space-x-3 text-lightText dark:text-darkText';
       wrap.innerHTML = `
-        <div class="w-7 h-7 rounded-xl bg-lightText dark:bg-darkText text-lightBg dark:text-darkBg flex items-center justify-center shrink-0 text-xs font-bold shadow-sm">
-          FM
+        <div class="w-8 h-8 rounded-xl bg-lightText dark:bg-darkText text-lightBg dark:text-darkBg flex items-center justify-center shrink-0 text-xs font-bold shadow-sm relative overflow-hidden">
+          <span>FM</span>
+          <div class="absolute inset-0 bg-blue-500/20 animate-pulse"></div>
         </div>
-        <div class="flex-1 space-y-2">
-          <div class="flex items-center space-x-2">
-            <span class="text-xs font-semibold text-lightText dark:text-darkText">Fish Mic // S2-Pro</span>
-            <span class="text-[9px] text-lightMuted dark:text-darkMuted uppercase tracking-wider font-mono px-1.5 py-0.5 rounded bg-lightHover dark:bg-darkHover border border-lightBorder dark:border-darkBorder">Dual-AR</span>
-          </div>
-          <div class="status-text text-xs text-lightMuted dark:text-darkMuted flex items-center justify-between">
+        <div class="flex-1 space-y-3 p-4 rounded-2xl bg-lightSurface dark:bg-darkSurface border border-lightBorder dark:border-darkBorder shadow-sm">
+          <div class="flex items-center justify-between">
             <div class="flex items-center space-x-2">
-              <svg class="w-3.5 h-3.5 animate-spin text-accentBlue" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
-              <span class="status-msg">${escapeHtml(msg)}</span>
+              <span class="text-xs font-semibold text-lightText dark:text-darkText">Fish Mic // S2-Pro</span>
+              <span class="text-[9px] text-accentBlue uppercase tracking-wider font-mono px-2 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/20 font-semibold">Active Synthesis</span>
             </div>
-            <button onclick="cancelGeneration()" class="text-[11px] text-red-500 hover:text-red-600 font-semibold px-2 py-0.5 rounded border border-red-500/20 hover:bg-red-500/10 transition-colors">
-              Stop
-            </button>
+            <!-- Live Elapsed Timer -->
+            <div class="flex items-center gap-2">
+              <span id="elapsed-timer-${id}" class="text-[11px] font-mono text-lightMuted dark:text-darkMuted bg-lightHover dark:bg-darkHover px-2 py-0.5 rounded-md border border-lightBorder dark:border-darkBorder font-medium">00:00</span>
+              <button onclick="cancelGeneration()" class="text-[11px] text-red-500 hover:text-red-600 font-semibold px-2 py-0.5 rounded border border-red-500/20 hover:bg-red-500/10 transition-colors">
+                Stop
+              </button>
+            </div>
           </div>
-          <div class="progress-bar-wrap w-full bg-lightHover dark:bg-darkHover rounded-full h-1 hidden overflow-hidden">
-            <div class="progress-bar bg-accentBlue h-full transition-all duration-300" style="width: 0%"></div>
+
+          <!-- Dynamic Waveform Equalizer -->
+          <div class="flex items-center justify-between py-1 bg-lightHover/50 dark:bg-darkHover/50 rounded-xl px-4 border border-lightBorder/50 dark:border-darkBorder/50">
+            <div class="flex items-center gap-1.5 h-6">
+              <span class="w-1 bg-accentBlue rounded-full wave-bar-1"></span>
+              <span class="w-1 bg-accentBlue rounded-full wave-bar-2"></span>
+              <span class="w-1 bg-accentBlue rounded-full wave-bar-3"></span>
+              <span class="w-1 bg-accentBlue rounded-full wave-bar-4"></span>
+              <span class="w-1 bg-accentBlue rounded-full wave-bar-5"></span>
+              <span class="w-1 bg-accentBlue rounded-full wave-bar-6"></span>
+              <span class="w-1 bg-accentBlue rounded-full wave-bar-7"></span>
+              <span class="w-1 bg-accentBlue rounded-full wave-bar-8"></span>
+            </div>
+            <div class="flex items-center space-x-2">
+              <span class="status-msg text-xs font-mono text-lightText dark:text-darkText font-medium">${escapeHtml(msg)}</span>
+            </div>
+          </div>
+
+          <div class="progress-bar-wrap w-full bg-lightHover dark:bg-darkHover rounded-full h-1.5 hidden overflow-hidden border border-lightBorder/30 dark:border-darkBorder/30">
+            <div class="progress-bar bg-accentBlue h-full transition-all duration-300 rounded-full" style="width: 0%"></div>
           </div>
         </div>
       `;
       list.appendChild(wrap);
+
+      const startTime = Date.now();
+      const timerEl = document.getElementById(`elapsed-timer-${id}`);
+      generationTimerInterval = setInterval(() => {
+        if (!timerEl) {
+          clearInterval(generationTimerInterval);
+          return;
+        }
+        const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
+        const mins = Math.floor(elapsedSec / 60);
+        const secs = elapsedSec % 60;
+        timerEl.innerText = `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+      }, 1000);
+
       scrollToBottom();
     }
 
@@ -1245,12 +1572,18 @@
       scrollToBottom();
     }
 
-    function renderAssistantAudioResult(id, text, audioUrl, durationSec, isStitched = false) {
+    function renderAssistantAudioResult(id, text, audioUrl, durationSec, isStitched = false, saveToDB = true, blob = null) {
+      if (generationTimerInterval) {
+        clearInterval(generationTimerInterval);
+        generationTimerInterval = null;
+      }
+      setGenerationIndicator(false);
+
       const wrap = document.getElementById(id);
       if (!wrap) return;
 
       wrap.innerHTML = `
-        <div class="w-7 h-7 rounded-xl bg-lightText dark:bg-darkText text-lightBg dark:text-darkBg flex items-center justify-center shrink-0 text-xs font-bold shadow-sm">
+        <div class="w-8 h-8 rounded-xl bg-lightText dark:bg-darkText text-lightBg dark:text-darkBg flex items-center justify-center shrink-0 text-xs font-bold shadow-sm">
           FM
         </div>
         <div class="flex-1 space-y-3">
@@ -1304,17 +1637,60 @@
       `;
 
       initAudioEvents(id);
+
+      // Save to active session in IndexedDB
+      if (saveToDB && state.activeSession) {
+        state.activeSession.messages.push({
+          role: 'assistant',
+          text: text,
+          audioBlob: blob,
+          durationSec: durationSec,
+          isStitched: isStitched,
+          timestamp: Date.now()
+        });
+        dbSaveSession(state.activeSession);
+      }
+
       scrollToBottom();
     }
 
     function renderAssistantError(id, errMsg) {
+      if (generationTimerInterval) {
+        clearInterval(generationTimerInterval);
+        generationTimerInterval = null;
+      }
+      setGenerationIndicator(false);
+
       const wrap = document.getElementById(id);
       if (!wrap) return;
+
+      const isKeyError = errMsg.includes('401') || errMsg.includes('API Key') || errMsg.includes('Unauthorized') || errMsg.includes('Invalid Token');
+      const isBalanceError = errMsg.includes('402') || errMsg.includes('Balance') || errMsg.includes('Credits');
+
       wrap.innerHTML = `
-        <div class="w-7 h-7 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-center shrink-0 text-xs font-bold text-red-500">!</div>
-        <div class="flex-1 space-y-1">
-          <div class="text-xs font-semibold text-red-500">Synthesis Error</div>
-          <div class="text-xs text-lightMuted dark:text-darkMuted">${escapeHtml(errMsg)}</div>
+        <div class="w-8 h-8 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-center shrink-0 text-xs font-bold text-red-500">
+          !
+        </div>
+        <div class="flex-1 space-y-2.5 p-4 rounded-2xl bg-lightSurface dark:bg-darkSurface border border-red-500/30 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-red-500 flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <span>Synthesis Error</span>
+            </span>
+            <span class="text-[10px] font-mono text-lightMuted dark:text-darkMuted uppercase">Fish Audio Cloud</span>
+          </div>
+          <div class="text-xs text-lightText dark:text-darkText leading-relaxed">${escapeHtml(errMsg)}</div>
+          ${isKeyError || isBalanceError ? `
+            <div class="pt-2 flex items-center gap-2">
+              <button onclick="openSettingsModal()" class="px-3 py-1.5 rounded-xl bg-accentBlue text-white text-xs font-medium hover:opacity-90 flex items-center gap-1.5 shadow-sm">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>Open Settings & Test Key</span>
+              </button>
+              <a href="https://fish.audio/app/api-keys/" target="_blank" class="text-xs text-accentBlue hover:underline font-medium">
+                Manage Keys on fish.audio &rarr;
+              </a>
+            </div>
+          ` : ''}
         </div>
       `;
       scrollToBottom();
@@ -1325,6 +1701,7 @@
       const audio = document.getElementById(`audio-${id}`);
       const playIcon = document.getElementById(`play-icon-${id}`);
       const pauseIcon = document.getElementById(`pause-icon-${id}`);
+      if (!audio) return;
       if (audio.paused) {
         audio.play();
         playIcon.classList.add('hidden');
@@ -1343,6 +1720,7 @@
       const dur = document.getElementById(`time-dur-${id}`);
       const playIcon = document.getElementById(`play-icon-${id}`);
       const pauseIcon = document.getElementById(`pause-icon-${id}`);
+      if (!audio) return;
 
       audio.addEventListener('loadedmetadata', () => {
         dur.innerText = formatTime(audio.duration);
@@ -1364,7 +1742,7 @@
 
     function seekAudio(id, pct) {
       const audio = document.getElementById(`audio-${id}`);
-      if (audio.duration) {
+      if (audio && audio.duration) {
         audio.currentTime = (pct / 100) * audio.duration;
       }
     }
@@ -1372,6 +1750,7 @@
     function cycleSpeed(id) {
       const audio = document.getElementById(`audio-${id}`);
       const btn = document.getElementById(`speed-btn-${id}`);
+      if (!audio || !btn) return;
       const speeds = [1, 1.2, 1.5, 2];
       let currentIdx = speeds.indexOf(audio.playbackRate);
       if (currentIdx === -1) currentIdx = 0;
@@ -1418,75 +1797,73 @@
       btn.disabled = true;
 
       try {
-        let polished = "";
+        const resp = await fetch('/v1/gemini/assist', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-gemini-key': state.geminiApiKey
+          },
+          body: JSON.stringify({
+            prompt: text,
+            action: 'polish_ssml_rhythm'
+          })
+        });
 
-        // 1. Direct Gemini Call if key exists
-        if (state.geminiApiKey) {
-          const sysPrompt = "You are an executive speech director for Fish Mic (Fish Speech S2-Pro). Optimize the text for natural human vocal delivery: insert natural commas for breath pauses, em-dashes (—) for dramatic breaks, and subtle tags like [calm], [deliberate], or [pause] where appropriate. Output ONLY the polished script.";
-          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts: [{ text: `${sysPrompt}\n\n${text}` }] }] })
-          });
-          if (resp.ok) {
-            const data = await resp.json();
-            polished = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
-          }
+        if (!resp.ok) {
+          const err = await resp.text();
+          throw new Error(err);
         }
 
-        // 2. Server assist endpoint fallback
-        if (!polished) {
-          try {
-            const resp = await fetch('/v1/gemini/assist', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ text, action: "polish", api_key: state.geminiApiKey })
-            });
-            const data = await resp.json();
-            if (data.success && data.result) polished = data.result;
-          } catch (_) {}
+        const data = await resp.json();
+        if (data.polishedText) {
+          input.value = data.polishedText;
+          handleInput(input);
         }
-
-        // 3. Rule-based prosody enhancer
-        if (!polished) {
-          polished = text
-            .replace(/\s+/g, ' ')
-            .replace(/\b(However|Furthermore|Moreover|In addition|Consequently|Therefore|Notably|Specifically|In fact)\b/gi, '$1,')
-            .replace(/,\s*,/g, ', ')
-            .replace(/([.!?])\s+([A-Z])/g, '$1\n\n$2');
-        }
-
-        input.value = polished;
-        handleInput(input);
       } catch (e) {
-        console.error("Polish error:", e);
+        console.error("Gemini Polish Error:", e);
+        alert("Gemini Assistant polish failed: " + e.message + "\nCheck your Gemini API Key in Settings.");
       } finally {
         btn.innerHTML = originalHtml;
         btn.disabled = false;
       }
     }
 
-    // Dictation (Web Speech API)
+    // Clean script from markdown artifacts and symbols that degrade speech quality
+    function sanitizeScriptForSpeech(raw) {
+      return raw
+        .replace(/^#+\s+/gm, '')
+        .replace(/\*\*(.*?)\*\*/g, '$1')
+        .replace(/\*(.*?)\*/g, '$1')
+        .replace(/\[(.*?)\]\((.*?)\)/g, '$1')
+        .replace(/`{1,3}(.*?)`{1,3}/g, '$1')
+        .replace(/^[*-]\s+/gm, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    }
+
+    // Speech-To-Text Dictation
     function toggleDictation() {
-      if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
-        alert("Speech dictation is not supported in this browser. Please use Chrome/Safari or paste text.");
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("Web Speech API is not supported in this browser. Please use Google Chrome or Safari.");
         return;
       }
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       const recognizer = new SpeechRecognition();
       recognizer.lang = 'en-US';
       recognizer.interimResults = false;
-
-      const isCenter = !document.getElementById('empty-state').classList.contains('hidden');
-      const target = isCenter ? document.getElementById('center-composer-input') : document.getElementById('bottom-composer-input');
 
       recognizer.onstart = () => {
         document.querySelectorAll('#mic-btn-center, #mic-btn-bottom').forEach(b => b.classList.add('text-red-500'));
       };
       recognizer.onresult = (e) => {
         const transcript = e.results[0][0].transcript;
+        const isCenter = !document.getElementById('empty-state').classList.contains('hidden');
+        const target = isCenter ? document.getElementById('center-composer-input') : document.getElementById('bottom-composer-input');
         target.value = (target.value ? target.value + ' ' : '') + transcript;
         handleInput(target);
+      };
+      recognizer.onerror = () => {
+        document.querySelectorAll('#mic-btn-center, #mic-btn-bottom').forEach(b => b.classList.remove('text-red-500'));
       };
       recognizer.onend = () => {
         document.querySelectorAll('#mic-btn-center, #mic-btn-bottom').forEach(b => b.classList.remove('text-red-500'));
@@ -1499,7 +1876,7 @@
     function closeSettingsModal() { document.getElementById('settings-modal').classList.add('hidden'); }
     function saveSettings() {
       state.engine = document.getElementById('engine-select').value;
-      state.fishApiKey = document.getElementById('fish-key-input').value.trim();
+      state.fishApiKey = document.getElementById('fish-key-input').value.trim().replace(/^["']|["']$/g, '').trim();
       state.geminiApiKey = document.getElementById('gemini-key-input').value.trim();
       state.chunkSize = parseInt(document.getElementById('chunk-size-input').value) || 240;
 
@@ -1527,7 +1904,8 @@
         state.attachedVoiceBase64 = null;
         state.attachedVoiceTranscript = '';
         localStorage.setItem('fm_voice_ref_id', refId);
-        document.getElementById('voice-clone-badge').classList.remove('hidden');
+        const badge = document.getElementById('voice-clone-badge');
+        if (badge) badge.classList.remove('hidden');
         const centerBadge = document.getElementById('center-voice-badge');
         if (centerBadge) centerBadge.classList.remove('hidden');
         closeVoiceModal();
@@ -1543,7 +1921,8 @@
           state.voiceReferenceId = '';
           localStorage.removeItem('fm_voice_ref_id');
           localStorage.setItem('fs_ref_transcript', transcript);
-          document.getElementById('voice-clone-badge').classList.remove('hidden');
+          const badge = document.getElementById('voice-clone-badge');
+          if (badge) badge.classList.remove('hidden');
           const centerBadge = document.getElementById('center-voice-badge');
           if (centerBadge) centerBadge.classList.remove('hidden');
           closeVoiceModal();
@@ -1554,6 +1933,7 @@
 
       alert("Please provide either a Voice Reference ID (from fish.audio/models) or upload an audio sample.");
     }
+
     function removeAttachedVoice() {
       state.attachedVoiceBase64 = null;
       state.attachedVoiceTranscript = '';
@@ -1561,7 +1941,8 @@
       localStorage.removeItem('fm_voice_ref_id');
       const refInput = document.getElementById('voice-ref-id-input');
       if (refInput) refInput.value = '';
-      document.getElementById('voice-clone-badge').classList.add('hidden');
+      const badge = document.getElementById('voice-clone-badge');
+      if (badge) badge.classList.add('hidden');
       const centerBadge = document.getElementById('center-voice-badge');
       if (centerBadge) centerBadge.classList.add('hidden');
     }
@@ -1572,6 +1953,7 @@
     function escapeHtml(t) {
       return (t || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
+  </script>
   </script>
 </body>
 </html>

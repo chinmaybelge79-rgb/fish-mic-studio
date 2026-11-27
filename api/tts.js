@@ -2,47 +2,89 @@ export default async function handler(req, res) {
   // Handle pre-flight CORS
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-api-key');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-api-key, model');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed. Use POST.' });
+    return res.status(405).json({ ok: false, error: 'Method not allowed. Use POST.' });
   }
 
   // Extract Fish Audio API key from client header or Vercel Environment Variable
-  let authHeader = req.headers['authorization'] || req.headers['x-api-key'];
-  if (!authHeader && process.env.FISH_AUDIO_API_KEY) {
-    authHeader = `Bearer ${process.env.FISH_AUDIO_API_KEY}`;
+  let rawAuth = req.headers['authorization'] || req.headers['x-api-key'];
+  if (!rawAuth && process.env.FISH_AUDIO_API_KEY) {
+    rawAuth = `Bearer ${process.env.FISH_AUDIO_API_KEY}`;
   }
 
-  if (!authHeader) {
+  if (!rawAuth) {
     return res.status(401).json({
-      error: 'Fish Audio API Key required. Configure it in Fish Mic Settings or set FISH_AUDIO_API_KEY in your Vercel Project Settings.'
+      ok: false,
+      error: 'Fish Audio API Key required. Configure it in Settings (Gear icon) or set FISH_AUDIO_API_KEY in Vercel.'
     });
   }
 
-  if (!authHeader.startsWith('Bearer ')) {
-    authHeader = `Bearer ${authHeader}`;
+  // Clean and sanitize auth header: remove accidental surrounding quotes, trim whitespace
+  let cleanKey = String(rawAuth).trim().replace(/^["']|["']$/g, '').trim();
+  if (!cleanKey.toLowerCase().startsWith('bearer ')) {
+    cleanKey = `Bearer ${cleanKey}`;
   }
 
   try {
-    const payload = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    const rawPayload = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+
+    if (!rawPayload || !rawPayload.text) {
+      return res.status(400).json({ ok: false, error: 'Text prompt is required.' });
+    }
+
+    // Clean payload strictly for Fish Audio Cloud API:
+    // Strip client-only or local engine parameters that cause 422 Unprocessable Entity
+    const fishPayload = {
+      text: String(rawPayload.text),
+      format: rawPayload.format || 'wav'
+    };
+
+    if (rawPayload.reference_id && typeof rawPayload.reference_id === 'string' && rawPayload.reference_id.trim()) {
+      fishPayload.reference_id = rawPayload.reference_id.trim();
+    }
+
+    if (Array.isArray(rawPayload.references) && rawPayload.references.length > 0) {
+      fishPayload.references = rawPayload.references;
+    }
+
+    if (rawPayload.sample_rate) {
+      fishPayload.sample_rate = Number(rawPayload.sample_rate);
+    }
+
+    const modelHeader = req.headers['model'] || 's2.1-pro';
 
     const fishResponse = await fetch('https://api.fish.audio/v1/tts', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': authHeader
+        'Authorization': cleanKey,
+        'model': modelHeader
       },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(fishPayload)
     });
 
     if (!fishResponse.ok) {
       const errorText = await fishResponse.text();
-      return res.status(fishResponse.status).send(errorText);
+      let parsedMsg = errorText;
+      try {
+        const j = JSON.parse(errorText);
+        parsedMsg = j.message || j.detail || errorText;
+        if (typeof parsedMsg === 'object') parsedMsg = JSON.stringify(parsedMsg);
+      } catch (e) {}
+
+      console.error(`Fish Audio API returned ${fishResponse.status}:`, errorText);
+      return res.status(fishResponse.status).json({
+        ok: false,
+        status: fishResponse.status,
+        error: parsedMsg,
+        raw: errorText
+      });
     }
 
     const contentType = fishResponse.headers.get('content-type') || 'audio/wav';
@@ -52,6 +94,6 @@ export default async function handler(req, res) {
     return res.status(200).send(Buffer.from(arrayBuffer));
   } catch (err) {
     console.error('Vercel Fish Audio Proxy Error:', err);
-    return res.status(500).json({ error: err.message || 'Internal proxy error' });
+    return res.status(500).json({ ok: false, error: err.message || 'Internal proxy error' });
   }
 }
