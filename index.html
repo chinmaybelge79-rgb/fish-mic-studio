@@ -144,20 +144,14 @@
 
       <!-- Recents Section -->
       <div>
-        <div class="text-[10px] text-lightMuted dark:text-darkMuted px-3 mb-2 font-semibold tracking-wider uppercase">Recent Sessions</div>
+        <div class="flex items-center justify-between px-3 mb-2">
+          <span class="text-[10px] text-lightMuted dark:text-darkMuted font-semibold tracking-wider uppercase">Recent Sessions</span>
+          <button onclick="clearAllHistory()" class="text-[10px] text-lightMuted dark:text-darkMuted hover:text-red-500 font-medium transition-colors cursor-pointer" title="Clear all recent conversations">
+            Clear all
+          </button>
+        </div>
         <div id="recents-list" class="space-y-0.5">
-          <button onclick="loadRecentChat(0)" class="w-full text-left px-3 py-1.5 rounded-lg text-xs text-lightText dark:text-darkText hover:bg-lightHover dark:hover:bg-darkHover truncate transition-colors block">
-            Accounting Masterclass 15-20 Min
-          </button>
-          <button onclick="loadRecentChat(1)" class="w-full text-left px-3 py-1.5 rounded-lg text-xs text-lightText dark:text-darkText hover:bg-lightHover dark:hover:bg-darkHover truncate transition-colors block">
-            Executive Strategic Briefing
-          </button>
-          <button onclick="loadRecentChat(2)" class="w-full text-left px-3 py-1.5 rounded-lg text-xs text-lightText dark:text-darkText hover:bg-lightHover dark:hover:bg-darkHover truncate transition-colors block">
-            Zero-Shot Voice Cloning Demo
-          </button>
-          <button onclick="loadRecentChat(3)" class="w-full text-left px-3 py-1.5 rounded-lg text-xs text-lightText dark:text-darkText hover:bg-lightHover dark:hover:bg-darkHover truncate transition-colors block">
-            Dramatic Whispers & Emotional Take
-          </button>
+          <!-- Dynamically rendered sessions with per-item delete button -->
         </div>
       </div>
 
@@ -599,6 +593,33 @@
       engine: localStorage.getItem('fm_engine') || 'cloud', // 'cloud' (Fish Audio Cloud) or 'local'
       fishApiKey: localStorage.getItem('fm_fish_key') || '',
       voiceReferenceId: localStorage.getItem('fm_voice_ref_id') || '',
+      currentSessionId: null,
+      sessions: JSON.parse(localStorage.getItem('fm_sessions') || 'null') || [
+        {
+          id: 's-1',
+          title: 'Accounting Masterclass 15-20 Min',
+          text: "### Accounting Masterclass 15-20 Min\n- Target duration: 15–20 minutes.\n- Aim for approximately 2,200–2,700 spoken words.\n- Professional American-English voice.\n- Explain formulas clearly rather than reading symbols awkwardly.",
+          timestamp: Date.now() - 3600000 * 2
+        },
+        {
+          id: 's-2',
+          title: 'Executive Strategic Briefing',
+          text: "[deliberate] Good afternoon. Over the past quarter, our operating margins improved by three hundred basis points. Execution remains paramount.",
+          timestamp: Date.now() - 3600000 * 5
+        },
+        {
+          id: 's-3',
+          title: 'Zero-Shot Voice Cloning Demo',
+          text: "[calm] Voice cloning demonstration. This audio was generated with zero-shot acoustic conditioning from a reference audio file.",
+          timestamp: Date.now() - 86400000
+        },
+        {
+          id: 's-4',
+          title: 'Dramatic Whispers & Emotional Take',
+          text: "[whisper] Listen closely. [pause] Punctuation marks directly control breath pauses, commas create slight lifts, and ellipses deliver contemplative cadences.",
+          timestamp: Date.now() - 86400000 * 2
+        }
+      ],
       sidebarOpen: true,
       longFormMode: false,
       isGenerating: false,
@@ -646,6 +667,8 @@
         if (centerBadge) centerBadge.classList.remove('hidden');
       }
 
+      renderRecentsList();
+
       // Auto-detect scroll position to toggle the jump-to-bottom button
       const scrollContainer = document.getElementById('chat-scroll-container');
       scrollContainer.addEventListener('scroll', () => {
@@ -658,6 +681,84 @@
         }
       });
     });
+
+    // =========================================================================
+    // History & Session Management (Delete single or clear all)
+    // =========================================================================
+    function renderRecentsList() {
+      const container = document.getElementById('recents-list');
+      if (!container) return;
+
+      if (!state.sessions || state.sessions.length === 0) {
+        container.innerHTML = `
+          <div class="px-3 py-2 text-[11px] text-lightMuted dark:text-darkMuted italic">
+            No recent sessions
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = state.sessions.map(s => {
+        const isActive = state.currentSessionId === s.id;
+        return `
+          <div class="group relative flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs text-lightText dark:text-darkText hover:bg-lightHover dark:hover:bg-darkHover transition-colors ${isActive ? 'bg-lightHover dark:bg-darkHover font-medium' : ''}">
+            <button onclick="loadSession('${s.id}')" class="truncate text-left flex-1 pr-2 tracking-tight" title="${escapeHtml(s.title)}">
+              ${escapeHtml(s.title)}
+            </button>
+            <button onclick="deleteSession(event, '${s.id}')" class="opacity-0 group-hover:opacity-100 p-1 rounded-md text-lightMuted dark:text-darkMuted hover:text-red-500 hover:bg-red-500/10 transition-all shrink-0 cursor-pointer" title="Delete conversation">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function deleteSession(e, id) {
+      if (e) e.stopPropagation();
+      state.sessions = state.sessions.filter(s => s.id !== id);
+      localStorage.setItem('fm_sessions', JSON.stringify(state.sessions));
+      renderRecentsList();
+
+      if (state.currentSessionId === id) {
+        startNewChat();
+      }
+    }
+
+    function clearAllHistory() {
+      if (!confirm("Are you sure you want to delete all historical sessions?")) return;
+      state.sessions = [];
+      localStorage.setItem('fm_sessions', JSON.stringify([]));
+      renderRecentsList();
+      startNewChat();
+    }
+
+    function loadSession(id) {
+      const s = state.sessions.find(x => x.id === id);
+      if (!s) return;
+      state.currentSessionId = id;
+      renderRecentsList();
+
+      const isCenter = !document.getElementById('empty-state').classList.contains('hidden');
+      const target = isCenter ? document.getElementById('center-composer-input') : document.getElementById('bottom-composer-input');
+      target.value = s.text;
+      handleInput(target);
+      target.focus();
+    }
+
+    function loadRecentChat(idx) {
+      const defaultPresets = [
+        "### Accounting Masterclass 15-20 Min\n- Target duration: 15–20 minutes.\n- Aim for approximately 2,200–2,700 spoken words.\n- Professional American-English voice.\n- Explain formulas clearly rather than reading symbols awkwardly.",
+        "### Executive Strategic Briefing\n[deliberate] Good afternoon. Over the past quarter, our operating margins improved by three hundred basis points. Execution remains paramount.",
+        "### Fish Speech S2-Pro Voice Cloning\n[calm] Voice cloning demonstration. This audio was generated with zero-shot acoustic conditioning from a reference audio file.",
+        "### Dual-AR Prosody & Breath Tuning\n[whisper] Listen closely. [pause] Punctuation marks directly control breath pauses, commas create slight lifts, and ellipses deliver contemplative cadences."
+      ];
+      const text = defaultPresets[idx] || defaultPresets[0];
+      const isCenter = !document.getElementById('empty-state').classList.contains('hidden');
+      const target = isCenter ? document.getElementById('center-composer-input') : document.getElementById('bottom-composer-input');
+      target.value = text;
+      handleInput(target);
+      target.focus();
+    }
 
     // Sidebar Toggle
     function toggleSidebar() {
@@ -702,6 +803,8 @@
       bottomWrapper.classList.add('hidden');
       bottomWrapper.style.display = 'none';
       state.messages = [];
+      state.currentSessionId = null;
+      renderRecentsList();
       const center = document.getElementById('center-composer-input');
       const bottom = document.getElementById('bottom-composer-input');
       if (center) {
@@ -714,61 +817,6 @@
         bottom.style.height = 'auto';
       }
       updateStats();
-    }
-        bottom.style.height = 'auto';
-      }
-      updateStats();
-    }
-
-    // Auto-resize input & update live telemetry
-    function handleInput(el) {
-      el.style.height = 'auto';
-      el.style.height = (el.scrollHeight) + 'px';
-      updateStats(el.value);
-    }
-
-    function updateStats(text = '') {
-      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-      const chars = text.length;
-      // Normal speech is ~150 words per minute (2.5 words per sec)
-      const estSec = Math.round(words / 2.5);
-      const estFormatted = estSec > 60 ? `${Math.round(estSec / 60)}m ${estSec % 60}s` : `${estSec}s`;
-
-      const centerStats = document.getElementById('center-stats');
-      const bottomStats = document.getElementById('bottom-stats');
-
-      const msg = `${chars} chars · ${words} words (~${estFormatted})`;
-
-      [centerStats, bottomStats].forEach(s => {
-        if (!s) return;
-        if (chars > 0) {
-          s.innerText = msg;
-          s.classList.remove('hidden');
-        } else {
-          s.classList.add('hidden');
-        }
-      });
-    }
-
-    function handleKeyDown(e, source) {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        submitPrompt(source);
-      }
-    }
-
-    function loadRecentChat(idx) {
-      const recents = [
-        "### Accounting Masterclass 15-20 Min\n- Target duration: 15–20 minutes.\n- Aim for approximately 2,200–2,700 spoken words.\n- Professional American-English voice.\n- Explain formulas clearly rather than reading symbols awkwardly.",
-        "### Executive Strategic Briefing\n[deliberate] Good afternoon. Over the past quarter, our operating margins improved by three hundred basis points. Execution remains paramount.",
-        "### Fish Speech S2-Pro Voice Cloning\n[calm] Voice cloning demonstration. This audio was generated with zero-shot acoustic conditioning from a reference audio file.",
-        "### Dual-AR Prosody & Breath Tuning\n[whisper] Listen closely. [pause] Punctuation marks directly control breath pauses, commas create slight lifts, and ellipses deliver contemplative cadences."
-      ];
-      const isCenter = !document.getElementById('empty-state').classList.contains('hidden');
-      const target = isCenter ? document.getElementById('center-composer-input') : document.getElementById('bottom-composer-input');
-      target.value = recents[idx] || recents[0];
-      handleInput(target);
-      target.focus();
     }
 
     // =========================================================================
@@ -814,6 +862,20 @@
 
       // Append User Message
       appendUserMessage(text);
+
+      // Save session to persistent history
+      const title = text.replace(/^#+\s*/, '').replace(/\n.*$/s, '').substring(0, 36).trim() || "Voice Session";
+      const newSession = {
+        id: 's-' + Date.now(),
+        title: title,
+        text: text,
+        timestamp: Date.now()
+      };
+      state.sessions = [newSession, ...state.sessions.filter(s => s.text !== text)].slice(0, 30);
+      localStorage.setItem('fm_sessions', JSON.stringify(state.sessions));
+      state.currentSessionId = newSession.id;
+      renderRecentsList();
+
       input.value = '';
       input.style.height = 'auto';
       updateStats();
